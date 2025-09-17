@@ -24,13 +24,15 @@ const ImageResizer = () => {
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const aspectRatio = useRef(1);
-    const [isDownloading, setIsDownloading] = useState(false);
-    const [downloadProgress, setDownloadProgress] = useState(0);
+    const [isPreparing, setIsPreparing] = useState(false);
+    const [prepareProgress, setPrepareProgress] = useState(0);
+    const [showDownload, setShowDownload] = useState(false);
 
     const processFile = (selectedFile: File) => {
         setFile(selectedFile);
         setResizedUrl(null);
         setProgress(0);
+        setShowDownload(false);
         const reader = new FileReader();
         reader.readAsDataURL(selectedFile);
         reader.onload = (event) => {
@@ -96,8 +98,9 @@ const ImageResizer = () => {
         setIsResizing(true);
         setResizedUrl(null);
         setProgress(0);
-        setDownloadProgress(0);
-        setIsDownloading(false);
+        setPrepareProgress(0);
+        setIsPreparing(false);
+        setShowDownload(false);
 
         const img = document.createElement('img');
         img.src = originalUrl;
@@ -125,27 +128,33 @@ const ImageResizer = () => {
         };
     };
 
-    const handleDownload = () => {
+    const handlePrepareDownload = () => {
         if (!resizedUrl) return;
-        setIsDownloading(true);
-        setDownloadProgress(0);
+        setIsPreparing(true);
+        setPrepareProgress(0);
 
         let currentProgress = 0;
         const interval = setInterval(() => {
             currentProgress += 5;
-            setDownloadProgress(currentProgress);
+            setPrepareProgress(currentProgress);
             if (currentProgress >= 100) {
                 clearInterval(interval);
-                const link = document.createElement('a');
-                link.href = resizedUrl;
-                link.download = `resized-${file?.name}`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                setIsDownloading(false);
+                setIsPreparing(false);
+                setShowDownload(true);
             }
         }, 150);
     }
+    
+    const handleDownload = () => {
+        if (!resizedUrl) return;
+        const link = document.createElement('a');
+        link.href = resizedUrl;
+        link.download = `resized-${file?.name}`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
 
     const handleReset = () => {
         setFile(null);
@@ -155,8 +164,9 @@ const ImageResizer = () => {
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
-        setIsDownloading(false);
-        setDownloadProgress(0);
+        setIsPreparing(false);
+        setPrepareProgress(0);
+        setShowDownload(false);
     }
 
     return (
@@ -234,10 +244,10 @@ const ImageResizer = () => {
                                 <p className="text-sm text-muted-foreground">{width} x {height} px</p>
                             </div>
                         )}
-                         {isDownloading && (
+                         {isPreparing && (
                             <div className="space-y-2">
                                 <Label>Preparing Download...</Label>
-                                <Progress value={downloadProgress} />
+                                <Progress value={prepareProgress} />
                             </div>
                         )}
                     </>
@@ -245,14 +255,15 @@ const ImageResizer = () => {
             </CardContent>
             {originalUrl && (
                 <CardFooter className="flex gap-2">
-                    <Button onClick={handleResize} disabled={!file || isResizing || isDownloading}>
+                    <Button onClick={handleResize} disabled={!file || isResizing || isPreparing}>
                         {isResizing ? 'Resizing...' : 'Resize Image'}
                     </Button>
-                    {resizedUrl && !isResizing && progress === 100 && (
-                        <Button onClick={handleDownload} variant="outline" disabled={isDownloading}>
-                            {isDownloading ? 'Preparing...' : 'Download'}
+                    {resizedUrl && !isResizing && progress === 100 && !showDownload && (
+                        <Button onClick={handlePrepareDownload} variant="outline" disabled={isPreparing}>
+                            {isPreparing ? 'Preparing...' : 'Prepare Download'}
                         </Button>
                     )}
+                    {showDownload && <Button onClick={handleDownload}>Download</Button>}
                 </CardFooter>
             )}
         </Card>

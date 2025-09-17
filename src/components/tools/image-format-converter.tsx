@@ -22,14 +22,17 @@ const ImageFormatConverter = () => {
     const [progress, setProgress] = useState(0);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [isDownloading, setIsDownloading] = useState(false);
-    const [downloadProgress, setDownloadProgress] = useState(0);
+    const [isPreparing, setIsPreparing] = useState(false);
+    const [prepareProgress, setPrepareProgress] = useState(0);
+    const [showDownload, setShowDownload] = useState(false);
+
 
     const processFile = (selectedFile: File) => {
         setFile(selectedFile);
         setOriginalUrl(URL.createObjectURL(selectedFile));
         setConvertedUrl(null);
         setProgress(0);
+        setShowDownload(false);
     };
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -65,8 +68,9 @@ const ImageFormatConverter = () => {
         setIsConverting(true);
         setConvertedUrl(null);
         setProgress(0);
-        setIsDownloading(false);
-        setDownloadProgress(0);
+        setShowDownload(false);
+        setIsPreparing(false);
+        setPrepareProgress(0);
 
         const reader = new FileReader();
         reader.readAsDataURL(file);
@@ -78,7 +82,7 @@ const ImageFormatConverter = () => {
                 canvas.width = img.width;
                 canvas.height = img.height;
                 const ctx = canvas.getContext('2d');
-                if (file.type !== 'image/png') {
+                if (file.type !== 'image/png' && toFormat === 'image/jpeg') {
                     ctx!.fillStyle = 'white';
                     ctx!.fillRect(0, 0, canvas.width, canvas.height);
                 }
@@ -102,27 +106,33 @@ const ImageFormatConverter = () => {
         };
     };
 
-    const handleDownload = () => {
+    const handlePrepareDownload = () => {
         if (!convertedUrl) return;
-        setIsDownloading(true);
-        setDownloadProgress(0);
+        setIsPreparing(true);
+        setPrepareProgress(0);
 
         let currentProgress = 0;
         const interval = setInterval(() => {
             currentProgress += 5;
-            setDownloadProgress(currentProgress);
+            setPrepareProgress(currentProgress);
             if (currentProgress >= 100) {
                 clearInterval(interval);
-                const link = document.createElement('a');
-                link.href = convertedUrl;
-                link.download = `converted-image.${getFileExtension(toFormat)}`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                setIsDownloading(false);
+                setIsPreparing(false);
+                setShowDownload(true);
             }
         }, 150);
     }
+    
+    const handleDownload = () => {
+        if (!convertedUrl) return;
+        const link = document.createElement('a');
+        link.href = convertedUrl;
+        link.download = `converted-image.${getFileExtension(toFormat)}`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
 
     const handleReset = () => {
         setFile(null);
@@ -132,8 +142,9 @@ const ImageFormatConverter = () => {
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
-        setIsDownloading(false);
-        setDownloadProgress(0);
+        setIsPreparing(false);
+        setPrepareProgress(0);
+        setShowDownload(false);
     }
 
     const getFileExtension = (format: Format) => {
@@ -220,10 +231,10 @@ const ImageFormatConverter = () => {
                                 </div>
                             </div>
                         )}
-                        {isDownloading && (
+                        {isPreparing && (
                             <div className="space-y-2">
                                 <Label>Preparing Download...</Label>
-                                <Progress value={downloadProgress} />
+                                <Progress value={prepareProgress} />
                             </div>
                         )}
                     </>
@@ -231,14 +242,15 @@ const ImageFormatConverter = () => {
             </CardContent>
             {originalUrl && (
                 <CardFooter className="flex gap-2">
-                    <Button onClick={handleConvert} disabled={!file || isConverting || isDownloading}>
+                     <Button onClick={handleConvert} disabled={!file || isConverting || isPreparing}>
                         {isConverting ? 'Converting...' : 'Convert'}
                     </Button>
-                    {convertedUrl && !isConverting && progress === 100 && (
-                        <Button onClick={handleDownload} variant="outline" disabled={isDownloading}>
-                             {isDownloading ? 'Preparing...' : 'Download Converted Image'}
+                    {convertedUrl && !isConverting && progress === 100 && !showDownload && (
+                        <Button onClick={handlePrepareDownload} variant="outline" disabled={isPreparing}>
+                             {isPreparing ? 'Preparing...' : 'Prepare Download'}
                         </Button>
                     )}
+                    {showDownload && <Button onClick={handleDownload}>Download</Button>}
                 </CardFooter>
             )}
         </Card>

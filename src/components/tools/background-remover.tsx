@@ -20,6 +20,7 @@ const BackgroundRemover = () => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isProcessing, setIsProcessing] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [showDownload, setShowDownload] = useState(false);
     const { toast } = useToast();
 
     const processFile = (selectedFile: File) => {
@@ -27,8 +28,9 @@ const BackgroundRemover = () => {
         const url = URL.createObjectURL(selectedFile);
         setImageUrl(url);
         setProcessedUrl(null);
+        setShowDownload(false);
         
-        const img = new Image();
+        const img = new window.Image();
         img.src = url;
         img.onload = () => {
             const canvas = canvasRef.current;
@@ -37,8 +39,11 @@ const BackgroundRemover = () => {
                 canvas.height = img.height;
                 const ctx = canvas.getContext('2d');
                 ctx?.drawImage(img, 0, 0);
-                setProcessedUrl(canvas.toDataURL());
             }
+        };
+        img.onerror = () => {
+            toast({ title: "Error loading image", description: "The selected file could not be loaded as an image.", variant: "destructive" });
+            handleReset();
         };
     };
 
@@ -64,22 +69,31 @@ const BackgroundRemover = () => {
 
 
     const handleCanvasClick = (e: MouseEvent<HTMLCanvasElement>) => {
-        if (!canvasRef.current) return;
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) return;
+        if (!canvasRef.current || !imageUrl) return;
+        
+        const img = new window.Image();
+        img.src = imageUrl;
+        img.onload = () => {
+            const canvas = canvasRef.current;
+            if(!canvas) return;
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return;
+            ctx.drawImage(img, 0, 0);
 
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const x = (e.clientX - rect.left) * scaleX;
-        const y = (e.clientY - rect.top) * scaleY;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
 
-        const pixel = ctx.getImageData(x, y, 1, 1).data;
-        const [r, g, b] = pixel;
+            const pixel = ctx.getImageData(x, y, 1, 1).data;
+            const [r, g, b] = pixel;
 
-        removeColor(r, g, b);
-        toast({ title: "Magic wand applied!", description: `Removed color (${r}, ${g}, ${b}) and similar shades.` });
+            removeColor(r, g, b);
+            toast({ title: "Magic wand applied!", description: `Removed color (${r}, ${g}, ${b}) and similar shades.` });
+        };
     };
 
     const removeColor = (targetR: number, targetG: number, targetB: number) => {
@@ -105,9 +119,10 @@ const BackgroundRemover = () => {
         }
         ctx.putImageData(imageData, 0, 0);
         setProcessedUrl(canvas.toDataURL());
+        setShowDownload(false);
     };
     
-    const handleDownload = () => {
+    const handlePrepareDownload = () => {
         if (!processedUrl) return;
 
         setIsProcessing(true);
@@ -119,13 +134,18 @@ const BackgroundRemover = () => {
             setProgress(currentProgress);
             if (currentProgress >= 100) {
                 clearInterval(interval);
-                const link = document.createElement('a');
-                link.href = processedUrl;
-                link.download = 'image-no-bg.png';
-                link.click();
                 setIsProcessing(false);
+                setShowDownload(true);
             }
         }, 150);
+    }
+
+    const handleDownload = () => {
+         if (!processedUrl) return;
+         const link = document.createElement('a');
+         link.href = processedUrl;
+         link.download = 'image-no-bg.png';
+         link.click();
     }
     
     const handleReset = () => {
@@ -133,6 +153,8 @@ const BackgroundRemover = () => {
         setImageUrl(null);
         setProcessedUrl(null);
         setProgress(0);
+        setIsProcessing(false);
+        setShowDownload(false);
         if(fileInputRef.current) {
             fileInputRef.current.value = "";
         }
@@ -181,6 +203,8 @@ const BackgroundRemover = () => {
                                     onClick={handleCanvasClick}
                                     className="cursor-crosshair w-full h-full"
                                 />
+                                {imageUrl && <Image src={imageUrl} alt="Original Preview" layout="fill" objectFit="contain" className="p-4 -z-10" />}
+
                                 <Button
                                     variant="destructive"
                                     size="icon"
@@ -202,9 +226,13 @@ const BackgroundRemover = () => {
             </CardContent>
             {imageUrl && (
                 <CardFooter>
-                     <Button onClick={handleDownload} disabled={!processedUrl || isProcessing}>
-                        {isProcessing ? 'Preparing...' : 'Download Image'}
-                     </Button>
+                     {showDownload ? (
+                        <Button onClick={handleDownload}>Download Image</Button>
+                    ) : (
+                        <Button onClick={handlePrepareDownload} disabled={!processedUrl || isProcessing}>
+                            {isProcessing ? 'Preparing...' : 'Prepare Download'}
+                        </Button>
+                    )}
                 </CardFooter>
             )}
         </Card>

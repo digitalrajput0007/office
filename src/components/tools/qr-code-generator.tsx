@@ -15,8 +15,9 @@ const QrCodeGenerator = () => {
     const [isGenerating, setIsGenerating] = useState(false);
     const [progress, setProgress] = useState(0);
     const { toast } = useToast();
-    const [isDownloading, setIsDownloading] = useState(false);
-    const [downloadProgress, setDownloadProgress] = useState(0);
+    const [isPreparing, setIsPreparing] = useState(false);
+    const [prepareProgress, setPrepareProgress] = useState(0);
+    const [showDownload, setShowDownload] = useState(false);
 
     const handleGenerate = () => {
         if (!text.trim()) {
@@ -30,8 +31,9 @@ const QrCodeGenerator = () => {
         setIsGenerating(true);
         setQrCodeUrl('');
         setProgress(0);
-        setIsDownloading(false);
-        setDownloadProgress(0);
+        setShowDownload(false);
+        setIsPreparing(false);
+        setPrepareProgress(0);
         
         let currentProgress = 0;
         const interval = setInterval(() => {
@@ -45,42 +47,47 @@ const QrCodeGenerator = () => {
           }
         }, 150);
     };
-    
-    const handleDownload = async () => {
+
+    const handlePrepareDownload = () => {
         if (!qrCodeUrl) return;
         
-        setIsDownloading(true);
-        setDownloadProgress(0);
+        setIsPreparing(true);
+        setPrepareProgress(0);
         
         let currentProgress = 0;
         const interval = setInterval(async () => {
             currentProgress += 5;
-            setDownloadProgress(currentProgress);
+            setPrepareProgress(currentProgress);
             if(currentProgress >= 100) {
                 clearInterval(interval);
-                try {
-                    const response = await fetch(qrCodeUrl);
-                    const blob = await response.blob();
-                    const downloadUrl = window.URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = downloadUrl;
-                    link.download = 'qrcode.png';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    window.URL.revokeObjectURL(downloadUrl);
-                } catch (error) {
-                    toast({
-                        title: "Download failed",
-                        description: "Could not download the QR code image.",
-                        variant: "destructive",
-                    });
-                } finally {
-                    setIsDownloading(false);
-                }
+                setIsPreparing(false);
+                setShowDownload(true);
             }
         }, 150);
     };
+    
+    const handleDownload = async () => {
+        if (!qrCodeUrl) return;
+        try {
+            const response = await fetch(qrCodeUrl);
+            const blob = await response.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = 'qrcode.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(downloadUrl);
+        } catch (error) {
+            toast({
+                title: "Download failed",
+                description: "Could not download the QR code image.",
+                variant: "destructive",
+            });
+        }
+    }
+
 
     return (
         <Card>
@@ -96,7 +103,7 @@ const QrCodeGenerator = () => {
                         id="message"
                         value={text}
                         onChange={(e) => setText(e.target.value)}
-                        disabled={isGenerating || isDownloading}
+                        disabled={isGenerating || isPreparing}
                     />
                 </div>
                 
@@ -113,23 +120,24 @@ const QrCodeGenerator = () => {
                     </div>
                 )}
 
-                 {isDownloading && (
+                 {isPreparing && (
                     <div className="space-y-2">
                         <Label>Preparing Download...</Label>
-                        <Progress value={downloadProgress} />
+                        <Progress value={prepareProgress} />
                     </div>
                 )}
             </CardContent>
             <CardFooter className="flex-col items-start gap-4">
                  <div className="flex gap-2">
-                    <Button onClick={handleGenerate} disabled={isGenerating || isDownloading}>
+                    <Button onClick={handleGenerate} disabled={isGenerating || isPreparing}>
                         {isGenerating ? 'Generating...' : 'Generate QR Code'}
                     </Button>
-                     {qrCodeUrl && !isGenerating && progress === 100 && (
-                        <Button onClick={handleDownload} variant="outline" disabled={isDownloading}>
-                            {isDownloading ? 'Preparing...' : 'Download QR Code'}
+                     {qrCodeUrl && !isGenerating && progress === 100 && !showDownload && (
+                        <Button onClick={handlePrepareDownload} variant="outline" disabled={isPreparing}>
+                            {isPreparing ? 'Preparing...' : 'Prepare Download'}
                         </Button>
                     )}
+                    {showDownload && <Button onClick={handleDownload}>Download</Button>}
                 </div>
             </CardFooter>
         </Card>
