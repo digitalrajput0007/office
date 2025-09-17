@@ -1,4 +1,5 @@
 "use client"
+import React from 'react';
 import Link from 'next/link';
 import { notFound, usePathname } from 'next/navigation';
 import {
@@ -22,7 +23,8 @@ export default function ToolLayout({
   params: { slug: string };
 }) {
   const pathname = usePathname();
-  const tool = tools.find((t) => t.slug === params.slug);
+  const resolvedParams = React.use(params as any);
+  const tool = tools.find((t) => t.slug === resolvedParams.slug);
 
   if (!tool) {
     notFound();

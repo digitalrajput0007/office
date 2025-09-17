@@ -1,8 +1,10 @@
+import React from 'react';
 import { tools } from '@/lib/tools';
 import { notFound } from 'next/navigation';
 
 export function generateMetadata({ params }: { params: { slug: string } }) {
-  const tool = tools.find((t) => t.slug === params.slug);
+  const resolvedParams = React.use(params as any);
+  const tool = tools.find((t) => t.slug === resolvedParams.slug);
   if (!tool) {
     return {
       title: 'Tool Not Found | OmniToolbox'
@@ -15,7 +17,8 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
 }
 
 export default function ToolPage({ params }: { params: { slug: string } }) {
-  const tool = tools.find((t) => t.slug === params.slug);
+  const resolvedParams = React.use(params as any);
+  const tool = tools.find((t) => t.slug === resolvedParams.slug);
 
   if (!tool) {
     notFound();

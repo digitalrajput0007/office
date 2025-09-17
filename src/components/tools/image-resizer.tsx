@@ -23,6 +23,7 @@ const ImageResizer = () => {
     const [keepAspectRatio, setKeepAspectRatio] = useState(true);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const aspectRatio = useRef(1);
 
     const processFile = (selectedFile: File) => {
         setFile(selectedFile);
@@ -39,6 +40,9 @@ const ImageResizer = () => {
                 setOriginalDimensions({ w: img.width, h: img.height });
                 setWidth(img.width);
                 setHeight(img.height);
+                if (img.height > 0) {
+                    aspectRatio.current = img.width / img.height;
+                }
             };
         };
     };
@@ -66,8 +70,8 @@ const ImageResizer = () => {
     const handleWidthChange = (e: ChangeEvent<HTMLInputElement>) => {
         const newWidth = parseInt(e.target.value, 10) || 0;
         setWidth(newWidth);
-        if (keepAspectRatio && originalDimensions.w > 0) {
-            const newHeight = Math.round((newWidth / originalDimensions.w) * originalDimensions.h);
+        if (keepAspectRatio) {
+            const newHeight = Math.round(newWidth / aspectRatio.current);
             setHeight(newHeight);
         }
     };
@@ -75,8 +79,8 @@ const ImageResizer = () => {
     const handleHeightChange = (e: ChangeEvent<HTMLInputElement>) => {
         const newHeight = parseInt(e.target.value, 10) || 0;
         setHeight(newHeight);
-        if (keepAspectRatio && originalDimensions.h > 0) {
-            const newWidth = Math.round((newHeight / originalDimensions.h) * originalDimensions.w);
+        if (keepAspectRatio) {
+            const newWidth = Math.round(newHeight * aspectRatio.current);
             setWidth(newWidth);
         }
     };
