@@ -47,7 +47,7 @@ export default function ToolLayout({
                     >
                         <Link href={`/tools/${tool.slug}`}>
                             <tool.Icon />
-                            <span>{tool.title}</span>
+                            <span className="text-sm font-medium">{tool.title}</span>
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>

@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { UploadCloud, X } from 'lucide-react';
 import Image from 'next/image';
 import { Label } from '../ui/label';
+import { PDFDocument } from 'pdf-lib';
 
 const ImageToPdf = () => {
     const [file, setFile] = useState<File | null>(null);
@@ -54,15 +55,43 @@ const ImageToPdf = () => {
 
         setIsConverting(true);
         
-        toast({
-            title: "Coming Soon!",
-            description: "This feature is currently under development. Please check back later.",
-        });
+        try {
+            const imageBytes = await file.arrayBuffer();
+            const pdfDoc = await PDFDocument.create();
+            const image = await pdfDoc.embedJpg(imageBytes);
+            
+            const page = pdfDoc.addPage([image.width, image.height]);
+            page.drawImage(image, {
+                x: 0,
+                y: 0,
+                width: image.width,
+                height: image.height,
+            });
 
-        // Simulate a delay for conversion
-        setTimeout(() => {
-            setIsConverting(false);
-        }, 2000);
+            const pdfBytes = await pdfDoc.save();
+
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${file.name.split('.')[0]}.pdf`;
+            link.click();
+
+            toast({
+                title: "Conversion Successful!",
+                description: "Your PDF has been downloaded.",
+            });
+
+        } catch (error) {
+            console.error(error);
+             toast({
+                title: "Conversion Failed",
+                description: "There was an error converting the image to PDF.",
+                variant: "destructive",
+            });
+        }
+
+
+        setIsConverting(false);
     };
 
     const handleReset = () => {
@@ -82,13 +111,13 @@ const ImageToPdf = () => {
                 </CardHeader>
                 <CardContent>
                     <div className="grid md:grid-cols-2 gap-8 items-start">
-                        <div className="relative aspect-video rounded-lg border overflow-hidden group">
+                        <div className="relative aspect-video rounded-lg border overflow-hidden group bg-muted/20">
                            <Image
                                 src={imageUrl}
                                 alt="Preview"
                                 layout="fill"
                                 objectFit="contain"
-                                className="bg-muted/10"
+                                className="p-4"
                             />
                              <Button
                                 variant="destructive"
@@ -125,7 +154,7 @@ const ImageToPdf = () => {
             </CardHeader>
             <CardContent>
                  <div 
-                    className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-muted rounded-lg cursor-pointer"
+                    className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer"
                     onDragOver={onDragOver}
                     onDrop={onDrop}
                     onClick={() => fileInputRef.current?.click()}
