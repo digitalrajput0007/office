@@ -14,6 +14,7 @@ import {
   Table2,
   Dices,
   type LucideIcon,
+  Scissors,
 } from 'lucide-react';
 import ImageCompressor from '@/components/tools/image-compressor';
 import ImageToPdf from '@/components/tools/image-to-pdf';
@@ -42,42 +43,42 @@ export const tools: Tool[] = [
   {
     slug: 'image-compressor',
     title: 'Image Compressor',
-    description: 'Compress images with options for varying levels of compression.',
+    description: 'Reduce image file sizes with optimal quality.',
     Icon: Minimize,
     Component: ImageCompressor,
   },
   {
     slug: 'image-to-pdf-converter',
-    title: 'Image to PDF Converter',
-    description: 'Convert JPG, PNG, and other images to PDF documents.',
+    title: 'Image to PDF',
+    description: 'Convert your JPG, PNG, and other images to PDF.',
     Icon: FileImage,
     Component: ImageToPdf,
   },
   {
     slug: 'pdf-merger',
     title: 'PDF Merger',
-    description: 'Merge multiple PDF documents into a single PDF file.',
+    description: 'Combine multiple PDF files into one single document.',
     Icon: Merge,
     Component: PdfMerger,
   },
   {
     slug: 'pdf-splitter',
     title: 'PDF Splitter',
-    description: 'Split a PDF document into multiple individual PDF files.',
-    Icon: Split,
+    description: 'Extract pages from a PDF or save each page as a new PDF.',
+    Icon: Scissors,
     Component: PdfSplitter,
   },
   {
     slug: 'qr-code-generator',
     title: 'QR Code Generator',
-    description: 'Generate QR codes from text or URLs for easy sharing.',
+    description: 'Create custom QR codes for URLs, text, and more.',
     Icon: QrCode,
     Component: QrCodeGenerator,
   },
   {
     slug: 'unit-converter',
     title: 'Unit Converter',
-    description: 'Convert between various units like length, weight, and temperature.',
+    description: 'Quickly convert between different units of measurement.',
     Icon: Scale,
     Component: UnitConverter,
   },

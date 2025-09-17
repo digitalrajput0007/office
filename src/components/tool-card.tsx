@@ -1,19 +1,27 @@
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import type { Tool } from '@/lib/tools';
+import { ArrowRight } from 'lucide-react';
+import { Button } from './ui/button';
 
 export function ToolCard({ slug, title, description, Icon }: Tool) {
   return (
-    <Link href={`/tools/${slug}`} className="group block h-full">
-      <Card className="h-full transition-all duration-200 ease-in-out group-hover:border-primary group-hover:shadow-lg group-hover:-translate-y-1">
-        <CardHeader>
-            <div className="mb-3 bg-primary/10 p-3 rounded-lg w-fit">
-                <Icon className="h-6 w-6 text-primary" />
-            </div>
-            <CardTitle className="text-lg">{title}</CardTitle>
-            <CardDescription className="mt-1 line-clamp-2">{description}</CardDescription>
-        </CardHeader>
-      </Card>
-    </Link>
+    <Card className="bg-card hover:border-primary/50 transition-colors duration-200 flex flex-col">
+      <CardHeader className="flex-1">
+          <div className="mb-4 bg-gray-900/40 p-3 rounded-lg w-fit">
+              <Icon className="h-6 w-6 text-primary" />
+          </div>
+          <CardTitle className="text-xl font-semibold">{title}</CardTitle>
+          <CardDescription className="mt-2 text-base text-muted-foreground">{description}</CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <Button variant="link" asChild className="p-0 text-primary h-auto">
+          <Link href={`/tools/${slug}`}>
+            Use Tool
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }
