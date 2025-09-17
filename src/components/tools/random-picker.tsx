@@ -29,46 +29,55 @@ const RandomPicker = () => {
         setIsPicking(true);
         setPickedItem('');
 
+        const pickInterval = setInterval(() => {
+             const randomIndex = Math.floor(Math.random() * items.length);
+             setPickedItem(items[randomIndex]);
+        }, 100);
+
+
         setTimeout(() => {
-            const randomIndex = Math.floor(Math.random() * items.length);
-            setPickedItem(items[randomIndex]);
+            clearInterval(pickInterval);
             setIsPicking(false);
-        }, 500); // A small delay for effect
+        }, 2000);
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Random Picker</CardTitle>
-                <CardDescription>Enter a list of items (names, numbers, etc.), one per line, and pick a random one.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">Random Picker</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Enter a list of items, one per line, and pick a random one.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="space-y-2">
-                    <Label htmlFor="item-list">List of Items</Label>
-                    <Textarea
-                        id="item-list"
-                        placeholder="Alice\nBob\nCharlie"
-                        value={listInput}
-                        onChange={(e) => setListInput(e.target.value)}
-                        className="h-48"
-                    />
-                </div>
-                
-                {pickedItem && !isPicking && (
-                    <Alert className="bg-primary/10 border-primary/20">
-                        <Star className="h-5 w-5 text-primary" />
-                        <AlertTitle className="text-primary font-bold text-lg">And the winner is...</AlertTitle>
-                        <AlertDescription className="font-semibold text-xl text-foreground">
-                            {pickedItem}
-                        </AlertDescription>
-                    </Alert>
-                )}
+            <CardContent className="p-0 mt-8 space-y-4">
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="item-list">List of Items</Label>
+                            <Textarea
+                                id="item-list"
+                                placeholder="Alice\nBob\nCharlie"
+                                value={listInput}
+                                onChange={(e) => setListInput(e.target.value)}
+                                className="h-80 bg-card border rounded-lg"
+                            />
+                        </div>
+                        <Button onClick={handlePick} disabled={isPicking} className="w-full">
+                            {isPicking ? 'Picking...' : 'Pick a Random Item'}
+                        </Button>
+                    </div>
+                     <div className="p-8 rounded-lg bg-card border flex flex-col justify-center items-center text-center min-h-[380px]">
+                        {pickedItem ? (
+                            <div className='flex flex-col items-center gap-4'>
+                                 <div className={`transition-transform duration-100 ${isPicking ? 'scale-110' : 'scale-100'}`}>
+                                    <p className="text-lg text-muted-foreground">{isPicking ? "And the winner is..." : "The winner is"}</p>
+                                    <p className="text-4xl font-bold text-primary animate-in fade-in zoom-in-95">{pickedItem}</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-muted-foreground">The winner will be shown here</p>
+                        )}
+                    </div>
+                 </div>
             </CardContent>
-            <CardFooter>
-                <Button onClick={handlePick} disabled={isPicking}>
-                    {isPicking ? 'Picking...' : 'Pick a Random Item'}
-                </Button>
-            </CardFooter>
         </Card>
     );
 };

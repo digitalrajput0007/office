@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowLeftRight } from 'lucide-react';
+import { Button } from '../ui/button';
 
 type Unit = {
     label: string;
@@ -97,14 +98,20 @@ const UnitConverter = () => {
 
     }, [inputValue, fromUnit, toUnit, category, currentCategory]);
 
+    const swapUnits = () => {
+        const currentFromUnit = fromUnit;
+        setFromUnit(toUnit);
+        setToUnit(currentFromUnit);
+    }
+
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Unit Converter</CardTitle>
-                <CardDescription>Quickly convert between different units of measurement.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">Unit Converter</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Quickly convert between different units of measurement.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <CardContent className="p-0 mt-8">
+                <div className="rounded-lg bg-card border p-8 space-y-6 max-w-2xl mx-auto">
                     <div className="space-y-1.5">
                         <Label htmlFor="category">Category</Label>
                         <Select value={category} onValueChange={handleCategoryChange}>
@@ -118,47 +125,51 @@ const UnitConverter = () => {
                             </SelectContent>
                         </Select>
                     </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                    <div className="space-y-1.5">
-                        <Label htmlFor="fromValue">From</Label>
-                        <Input
-                            id="fromValue"
-                            type="number"
-                            value={inputValue}
-                            onChange={(e) => setInputValue(e.target.value)}
-                        />
-                        <Select value={fromUnit} onValueChange={setFromUnit}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a unit" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {currentCategory.units.map(u => (
-                                    <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                        <div className="space-y-1.5 w-full">
+                            <Label htmlFor="fromValue">From</Label>
+                            <Input
+                                id="fromValue"
+                                type="number"
+                                value={inputValue}
+                                onChange={(e) => setInputValue(e.target.value)}
+                            />
+                            <Select value={fromUnit} onValueChange={setFromUnit}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a unit" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {currentCategory.units.map(u => (
+                                        <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
 
-                    <div className="space-y-1.5">
-                        <Label htmlFor="toValue">To</Label>
-                        <Input
-                            id="toValue"
-                            type="text"
-                            value={outputValue}
-                            readOnly
-                            className="font-bold text-lg h-10"
-                        />
-                         <Select value={toUnit} onValueChange={setToUnit}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a unit" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {currentCategory.units.map(u => (
-                                    <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <Button variant="ghost" size="icon" className="mt-6 hidden sm:flex" onClick={swapUnits}>
+                            <ArrowLeftRight className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+
+                        <div className="space-y-1.5 w-full">
+                            <Label htmlFor="toValue">To</Label>
+                            <Input
+                                id="toValue"
+                                type="text"
+                                value={outputValue}
+                                readOnly
+                                className="font-bold text-lg h-10 bg-muted/50"
+                            />
+                            <Select value={toUnit} onValueChange={setToUnit}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a unit" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {currentCategory.units.map(u => (
+                                        <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
                 </div>
 

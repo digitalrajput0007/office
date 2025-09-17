@@ -48,46 +48,48 @@ const RandomDataGenerator = () => {
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Random Data Generator</CardTitle>
-                <CardDescription>Generate random data for your development and testing needs.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">Random Data Generator</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Generate random data for your development and testing needs.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                        <Label htmlFor="data-type">Data Type</Label>
-                        <Select value={dataType} onValueChange={setDataType}>
-                            <SelectTrigger id="data-type">
-                                <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="names">Names</SelectItem>
-                                <SelectItem value="emails">Emails</SelectItem>
-                                <SelectItem value="numbers">Numbers</SelectItem>
-                            </SelectContent>
-                        </Select>
+            <CardContent className="p-0 mt-8 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="p-8 rounded-lg bg-card border flex flex-col justify-center space-y-6">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="data-type">Data Type</Label>
+                            <Select value={dataType} onValueChange={setDataType}>
+                                <SelectTrigger id="data-type">
+                                    <SelectValue placeholder="Select type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="names">Names</SelectItem>
+                                    <SelectItem value="emails">Emails</SelectItem>
+                                    <SelectItem value="numbers">Numbers</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="count">Count</Label>
+                            <Input
+                                id="count"
+                                type="number"
+                                value={count}
+                                onChange={(e) => setCount(Math.max(1, parseInt(e.target.value, 10)))}
+                                min="1"
+                            />
+                        </div>
+                         <div className="flex gap-2 pt-2">
+                            <Button onClick={generateData} className="w-full">Generate</Button>
+                            {result && <Button onClick={handleCopy} variant="outline" className="w-full">Copy to Clipboard</Button>}
+                        </div>
                     </div>
-                    <div className="space-y-1.5">
-                        <Label htmlFor="count">Count</Label>
-                        <Input
-                            id="count"
-                            type="number"
-                            value={count}
-                            onChange={(e) => setCount(Math.max(1, parseInt(e.target.value, 10)))}
-                            min="1"
-                        />
+                     <div className="space-y-2">
+                        <Label htmlFor="result">Generated Data</Label>
+                        <Textarea id="result" value={result} readOnly className="h-full min-h-[250px] font-mono bg-card border rounded-lg" />
                     </div>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="result">Generated Data</Label>
-                    <Textarea id="result" value={result} readOnly className="h-48 font-mono bg-muted/50" />
                 </div>
             </CardContent>
-            <CardFooter className="flex gap-2">
-                <Button onClick={generateData}>Generate</Button>
-                {result && <Button onClick={handleCopy} variant="outline">Copy to Clipboard</Button>}
-            </CardFooter>
         </Card>
     );
 };

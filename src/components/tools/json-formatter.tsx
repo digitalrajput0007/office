@@ -39,13 +39,13 @@ const JsonFormatter = () => {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>JSON Formatter &amp; Validator</CardTitle>
-                <CardDescription>Paste your JSON string to format and validate it.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">JSON Formatter &amp; Validator</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Paste your JSON string to format and validate it.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardContent className="p-0 mt-8 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-2">
                         <Label htmlFor="json-input">Your JSON</Label>
                         <Textarea
@@ -53,7 +53,7 @@ const JsonFormatter = () => {
                             placeholder='{"example": "paste your json here"}'
                             value={jsonInput}
                             onChange={(e) => setJsonInput(e.target.value)}
-                            className="h-64 font-mono"
+                            className="h-96 font-mono bg-card border rounded-lg"
                         />
                     </div>
                     <div className="space-y-2">
@@ -62,7 +62,7 @@ const JsonFormatter = () => {
                             id="json-output"
                             value={formattedJson}
                             readOnly
-                            className="h-64 font-mono bg-muted/50"
+                            className="h-96 font-mono bg-card border rounded-lg"
                         />
                     </div>
                 </div>
@@ -81,7 +81,7 @@ const JsonFormatter = () => {
                     </Alert>
                 )}
             </CardContent>
-            <CardFooter className="flex gap-2">
+            <CardFooter className="flex gap-2 p-0 mt-6">
                 <Button onClick={handleFormat}>Format / Validate</Button>
                 <Button onClick={handlePaste} variant="outline">Paste from Clipboard</Button>
             </CardFooter>

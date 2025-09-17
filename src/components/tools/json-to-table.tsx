@@ -39,12 +39,12 @@ const JsonToTable = () => {
     }, [jsonInput]);
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>JSON to Table Viewer</CardTitle>
-                <CardDescription>Paste a JSON array of objects to view it as a structured table.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">JSON to Table Viewer</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Paste a JSON array of objects to view it as a structured table.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-0 mt-8 space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="json-table-input">JSON Array</Label>
                     <Textarea
@@ -52,7 +52,7 @@ const JsonToTable = () => {
                         placeholder='[{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]'
                         value={jsonInput}
                         onChange={(e) => setJsonInput(e.target.value)}
-                        className="h-48 font-mono"
+                        className="h-48 font-mono bg-card border rounded-lg"
                     />
                 </div>
                  {error && (
@@ -65,7 +65,7 @@ const JsonToTable = () => {
                 {rows.length > 0 && (
                     <div>
                         <h3 className="font-semibold mb-2">Resulting Table:</h3>
-                        <ScrollArea className="h-72 w-full rounded-md border">
+                        <ScrollArea className="h-96 w-full rounded-lg border bg-card">
                             <Table>
                                 <TableHeader>
                                     <TableRow>

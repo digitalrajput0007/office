@@ -23,27 +23,27 @@ const DiffChecker = () => {
     }, [text1, text2]);
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Diff Checker</CardTitle>
-                <CardDescription>Paste two blocks of text to see the differences.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">Diff Checker</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Paste two blocks of text to see the differences.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardContent className="p-0 mt-8 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-2">
                         <Label htmlFor="text1">Original Text</Label>
-                        <Textarea id="text1" value={text1} onChange={(e) => setText1(e.target.value)} className="h-80 font-mono" />
+                        <Textarea id="text1" value={text1} onChange={(e) => setText1(e.target.value)} className="h-80 font-mono bg-card border rounded-lg" />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="text2">Changed Text</Label>
-                        <Textarea id="text2" value={text2} onChange={(e) => setText2(e.target.value)} className="h-80 font-mono" />
+                        <Textarea id="text2" value={text2} onChange={(e) => setText2(e.target.value)} className="h-80 font-mono bg-card border rounded-lg" />
                     </div>
                 </div>
 
                 {diffResult && (
                     <div>
                         <h3 className="font-semibold mb-2">Differences:</h3>
-                        <pre className="p-4 rounded-md bg-muted/50 overflow-x-auto text-sm">
+                        <pre className="p-4 rounded-lg bg-card border overflow-x-auto text-sm">
                             <code>
                                 {diffResult.map((part, index) => {
                                     const classes = part.added 
