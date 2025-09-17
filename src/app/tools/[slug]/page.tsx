@@ -3,8 +3,7 @@ import { tools } from '@/lib/tools';
 import { notFound } from 'next/navigation';
 
 export function generateMetadata({ params }: { params: { slug: string } }) {
-  const resolvedParams = React.use(params as any);
-  const tool = tools.find((t) => t.slug === resolvedParams.slug);
+  const tool = tools.find((t) => t.slug === params.slug);
   if (!tool) {
     return {
       title: 'Tool Not Found | OmniToolbox'
