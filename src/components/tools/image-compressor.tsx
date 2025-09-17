@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useRef, ChangeEvent } from 'react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState, useRef, ChangeEvent, useCallback } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Progress } from '@/components/ui/progress';
 import Image from 'next/image';
+import { UploadCloud } from 'lucide-react';
+import { Label } from '../ui/label';
 
 const ImageCompressor = () => {
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -18,17 +18,36 @@ const ImageCompressor = () => {
   const [originalSize, setOriginalSize] = useState(0);
   const [compressedSize, setCompressedSize] = useState(0);
   const [progress, setProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setOriginalFile(file);
-      setOriginalUrl(URL.createObjectURL(file));
-      setOriginalSize(file.size);
-      setCompressedUrl(null);
-      setCompressedSize(0);
+      processFile(file);
     }
   };
+
+  const processFile = (file: File) => {
+    setOriginalFile(file);
+    setOriginalUrl(URL.createObjectURL(file));
+    setOriginalSize(file.size);
+    setCompressedUrl(null);
+    setCompressedSize(0);
+  };
+  
+  const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      processFile(e.dataTransfer.files[0]);
+    }
+  }, []);
+
 
   const handleCompress = () => {
     if (!originalFile) return;
@@ -48,7 +67,6 @@ const ImageCompressor = () => {
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0);
 
-        // Simulate progress
         let currentProgress = 0;
         const interval = setInterval(() => {
           currentProgress += 10;
@@ -73,66 +91,80 @@ const ImageCompressor = () => {
     };
   };
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Image Compressor</CardTitle>
-        <CardDescription>Upload an image and adjust the quality to compress it. The output format is JPEG.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid w-full max-w-sm items-center gap-1.5">
-          <Label htmlFor="picture">Image</Label>
-          <Input id="picture" type="file" accept="image/*" onChange={handleFileChange} />
-        </div>
+  if (originalUrl) {
+      return (
+        <Card>
+            <CardContent className="pt-6">
+                 <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2 flex flex-col">
+                        <h3 className="font-semibold">Original</h3>
+                         <Image src={originalUrl} alt="Original" width={400} height={300} className="rounded-md object-contain border flex-1" />
+                        <p className="text-sm text-muted-foreground">Size: {(originalSize / 1024).toFixed(2)} KB</p>
+                      </div>
+                      <div className="space-y-2 flex flex-col">
+                        <h3 className="font-semibold">Compressed</h3>
+                        {isCompressing ? (
+                          <div className="flex flex-col items-center justify-center h-full border rounded-md">
+                            <Progress value={progress} className="w-3/4" />
+                            <p className="mt-2 text-sm text-muted-foreground">Compressing...</p>
+                          </div>
+                        ) : compressedUrl ? (
+                          <>
+                             <Image src={compressedUrl} alt="Compressed" width={400} height={300} className="rounded-md object-contain border flex-1" />
+                             <p className="text-sm text-muted-foreground">Size: {(compressedSize / 1024).toFixed(2)} KB</p>
+                             <p className="text-sm font-bold text-primary">
+                              Reduction: {originalSize > 0 ? (((originalSize - compressedSize) / originalSize) * 100).toFixed(2) : 0}%
+                            </p>
+                          </>
+                        ) : (
+                          <div className="flex items-center justify-center h-full border rounded-md bg-muted/20">
+                            <p className="text-muted-foreground">Compressed image will appear here</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                     <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label>Quality: {Math.round(quality * 100)}%</Label>
+                          <Slider disabled={isCompressing} value={[quality * 100]} max={100} step={1} onValueChange={(val) => setQuality(val[0] / 100)} />
+                        </div>
+                        <div className="flex gap-2">
+                           <Button onClick={handleCompress} disabled={!originalFile || isCompressing}>
+                              {isCompressing ? 'Compressing...' : 'Compress'}
+                            </Button>
+                            {compressedUrl && (
+                              <Button asChild variant="outline">
+                                <a href={compressedUrl} download={`compressed-image.jpg`}>Download</a>
+                              </Button>
+                            )}
+                             <Button variant="link" onClick={() => setOriginalUrl(null)}>Use another image</Button>
+                        </div>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+      )
+  }
 
-        {originalUrl && (
-          <>
-            <div className="space-y-2">
-              <Label>Quality: {Math.round(quality * 100)}%</Label>
-              <Slider value={[quality * 100]} max={100} step={1} onValueChange={(val) => setQuality(val[0] / 100)} />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <h3 className="font-semibold">Original Image</h3>
-                <Image src={originalUrl} alt="Original" width={400} height={300} className="rounded-md object-contain border" />
-                <p className="text-sm text-muted-foreground">Size: {(originalSize / 1024).toFixed(2)} KB</p>
-              </div>
-              <div className="space-y-2">
-                <h3 className="font-semibold">Compressed Image</h3>
-                {isCompressing ? (
-                  <div className="flex flex-col items-center justify-center h-[300px] border rounded-md">
-                    <Progress value={progress} className="w-3/4" />
-                    <p className="mt-2 text-sm text-muted-foreground">Compressing...</p>
-                  </div>
-                ) : compressedUrl ? (
-                  <>
-                    <Image src={compressedUrl} alt="Compressed" width={400} height={300} className="rounded-md object-contain border" />
-                    <p className="text-sm text-muted-foreground">Size: {(compressedSize / 1024).toFixed(2)} KB</p>
-                    <p className="text-sm font-bold text-green-600">
-                      Reduction: {(((originalSize - compressedSize) / originalSize) * 100).toFixed(2)}%
-                    </p>
-                  </>
-                ) : (
-                  <div className="flex items-center justify-center h-[300px] border rounded-md bg-muted/50">
-                    <p className="text-muted-foreground">Compressed image will appear here</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </>
-        )}
-      </CardContent>
-      <CardFooter className="flex gap-2">
-        <Button onClick={handleCompress} disabled={!originalFile || isCompressing}>
-          {isCompressing ? 'Compressing...' : 'Compress'}
-        </Button>
-        {compressedUrl && (
-          <Button asChild variant="outline">
-            <a href={compressedUrl} download={`compressed-image.jpg`}>Download</a>
-          </Button>
-        )}
-      </CardFooter>
-    </Card>
+  return (
+    <div 
+        className="relative flex flex-col items-center justify-center w-full h-80 border-2 border-dashed border-muted rounded-lg cursor-pointer"
+        onDragOver={onDragOver}
+        onDrop={onDrop}
+        onClick={() => fileInputRef.current?.click()}
+    >
+      <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
+      <p className="text-muted-foreground mb-2">Drag & drop your image here, or click to browse</p>
+      <Button variant="outline" type="button">Browse File</Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+    </div>
   );
 };
 
