@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, ChangeEvent, useRef, useCallback } from 'react';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -136,78 +136,61 @@ const ImageFormatConverter = () => {
                 <CardDescription className="text-muted-foreground mt-2">Convert images between formats (e.g., PNG, JPG, WebP).</CardDescription>
             </CardHeader>
             <CardContent className="p-0 mt-8">
-                {!originalUrl ? (
-                    <div 
-                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer bg-card hover:border-primary/20 transition-colors"
-                        onDragOver={onDragOver}
-                        onDrop={onDrop}
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                      <div className="text-center">
-                        <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
-                        <p className="text-sm text-muted-foreground">PNG, JPG, WEBP accepted</p>
-                      </div>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleFileChange}
-                      />
-                    </div>
-                ) : (
-                    <>
-                        <div className="relative aspect-video rounded-lg border overflow-hidden group bg-card">
-                           <Image
-                                src={showDownload ? convertedUrl! : originalUrl}
-                                alt="Preview"
-                                layout="fill"
-                                objectFit="contain"
-                                className="p-4"
-                            />
-                             {showDownload && (
-                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center flex-col gap-4">
-                                    <CheckCircle className="h-16 w-16 text-white" />
-                                    <h3 className="text-2xl font-bold text-white">Done!</h3>
-                                </div>
-                            )}
-                             <Button
-                                variant="destructive"
-                                size="icon"
-                                className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={handleReset}
-                                disabled={isConverting}
+                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="relative aspect-video w-full rounded-lg border overflow-hidden group bg-muted/20">
+                        {!originalUrl ? (
+                            <div 
+                                className="relative flex flex-col items-center justify-center w-full h-full cursor-pointer"
+                                onDragOver={onDragOver}
+                                onDrop={onDrop}
+                                onClick={() => fileInputRef.current?.click()}
                             >
-                                <X className="h-4 w-4" />
-                            </Button>
-                        </div>
-                        
-                        {!showDownload && !isConverting && (
-                            <div className="space-y-1.5 mt-6">
-                                <Label htmlFor="format">Convert to</Label>
-                                <Select value={toFormat} onValueChange={(value: Format) => setToFormat(value)}>
-                                    <SelectTrigger id="format" className="w-[180px]">
-                                        <SelectValue placeholder="Select format" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="image/png">PNG</SelectItem>
-                                        <SelectItem value="image/jpeg">JPG</SelectItem>
-                                        <SelectItem value="image/webp">WebP</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <div className="text-center">
+                                    <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                                    <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
+                                    <p className="text-sm text-muted-foreground">PNG, JPG, WEBP accepted</p>
+                                </div>
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={handleFileChange}
+                                />
                             </div>
+                        ) : (
+                            <>
+                                <Image
+                                    src={showDownload && convertedUrl ? convertedUrl : originalUrl}
+                                    alt="Preview"
+                                    layout="fill"
+                                    objectFit="contain"
+                                    className="p-4"
+                                />
+                                <Button
+                                    variant="destructive"
+                                    size="icon"
+                                    className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={handleReset}
+                                    disabled={isConverting}
+                                >
+                                    <X className="h-4 w-4" />
+                                </Button>
+                            </>
                         )}
-
-                        {isConverting && (
-                            <div className="space-y-2 mt-6">
-                                <p>Converting...</p>
+                    </div>
+                    <div className="rounded-lg bg-card border p-8 flex flex-col justify-center">
+                        {!file ? (
+                             <div className='text-center text-muted-foreground'>
+                                <p>Upload an image to get started</p>
+                            </div>
+                        ) : isConverting ? (
+                            <div className="space-y-4 text-center">
+                                <p>Converting image...</p>
                                 <Progress value={progress} />
                             </div>
-                        )}
-                        
-                        {showDownload && convertedUrl && (
-                            <div className="text-center rounded-lg bg-card border p-8 mt-6">
+                        ) : showDownload ? (
+                            <div className="text-center">
                                 <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
                                 <h3 className="text-xl font-bold mb-2">Conversion Complete</h3>
                                 <p className="text-muted-foreground mb-4">Your image is ready for download as a {getFileExtension(toFormat).toUpperCase()} file.</p>
@@ -215,18 +198,38 @@ const ImageFormatConverter = () => {
                                     <Button onClick={handleDownload}>Download</Button>
                                     <Button variant="ghost" onClick={handleReset}>Convert another</Button>
                                 </div>
-                          </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-6">
+                                <div>
+                                    <h3 className="font-semibold mb-2">File Information</h3>
+                                    <div className="text-sm text-muted-foreground space-y-1">
+                                        <p>Name: {file.name}</p>
+                                        <p>Size: {(file.size / 1024).toFixed(2)} KB</p>
+                                        <p>Type: {file.type}</p>
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="format">Convert to</Label>
+                                    <Select value={toFormat} onValueChange={(value: Format) => setToFormat(value)}>
+                                        <SelectTrigger id="format" className="w-full">
+                                            <SelectValue placeholder="Select format" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="image/png">PNG</SelectItem>
+                                            <SelectItem value="image/jpeg">JPG</SelectItem>
+                                            <SelectItem value="image/webp">WebP</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <Button onClick={handleConvert} disabled={!file || isConverting} className="w-full">
+                                    {isConverting ? 'Converting...' : 'Convert Image'}
+                                </Button>
+                            </div>
                         )}
-                    </>
-                )}
+                    </div>
+                 </div>
             </CardContent>
-            {originalUrl && !showDownload && (
-                <CardFooter className="flex gap-2 mt-6 p-0">
-                     <Button onClick={handleConvert} disabled={!file || isConverting}>
-                        {isConverting ? 'Converting...' : 'Convert Image'}
-                    </Button>
-                </CardFooter>
-            )}
         </Card>
     );
 };

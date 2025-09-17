@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, ChangeEvent, useRef, useCallback } from 'react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -178,36 +178,57 @@ const PdfSplitter = () => {
                 <CardDescription className="text-muted-foreground mt-2">Upload a PDF and specify pages or ranges to extract into a new document.</CardDescription>
             </CardHeader>
             <CardContent className="p-0 mt-8">
-                 {!file ? (
-                     <div 
-                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer bg-card hover:border-primary/20 transition-colors"
-                        onDragOver={onDragOver}
-                        onDrop={onDrop}
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                      <div className="text-center">
-                        <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
-                        <p className="text-sm text-muted-foreground">Only PDF files are accepted</p>
-                      </div>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".pdf"
-                        className="hidden"
-                        onChange={handleFileChange}
-                      />
+                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="relative aspect-video w-full rounded-lg border overflow-hidden bg-muted/20 flex items-center justify-center">
+                         {!file ? (
+                            <div 
+                                className="relative flex flex-col items-center justify-center w-full h-full cursor-pointer"
+                                onDragOver={onDragOver}
+                                onDrop={onDrop}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                            <div className="text-center">
+                                <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                                <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
+                                <p className="text-sm text-muted-foreground">Only PDF files are accepted</p>
+                            </div>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".pdf"
+                                className="hidden"
+                                onChange={handleFileChange}
+                            />
+                            </div>
+                        ) : (
+                            <div className="p-4 rounded-lg bg-card text-center">
+                                <FileText className="h-16 w-16 text-destructive mx-auto mb-4" />
+                                <h3 className="font-semibold mb-2" title={file.name}>{file.name}</h3>
+                                <p className="text-sm text-muted-foreground">{totalPages} pages</p>
+                                 <Button
+                                    variant="destructive"
+                                    size="icon"
+                                    className="absolute top-2 right-2 h-7 w-7"
+                                    onClick={handleReset}
+                                    disabled={isSplitting}
+                                >
+                                    <X className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        )}
                     </div>
-                 ) : (
-                    <>
-                         {isSplitting && (
-                            <div className="space-y-2 mt-6">
+                     <div className="rounded-lg bg-card border p-8 flex flex-col justify-center">
+                         {!file ? (
+                             <div className='text-center text-muted-foreground'>
+                                <p>Upload a PDF to get started</p>
+                            </div>
+                         ) : isSplitting ? (
+                            <div className="space-y-4 text-center">
                                 <p>Splitting your PDF...</p>
                                 <Progress value={progress} />
                             </div>
-                        )}
-                        {showDownload ? (
-                            <div className="text-center rounded-lg bg-card border p-8">
+                        ) : showDownload ? (
+                            <div className="text-center">
                                 <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
                                 <h3 className="text-xl font-bold mb-2">Split Complete!</h3>
                                 <p className="text-muted-foreground mb-4">Your PDF has been split according to your selection.</p>
@@ -217,26 +238,8 @@ const PdfSplitter = () => {
                                 </div>
                            </div>
                         ) : (
-                           <>
-                                <div className="p-4 border rounded-lg bg-card">
-                                    <h3 className="font-semibold mb-2 text-muted-foreground">Selected File:</h3>
-                                    <div className="flex items-center justify-between p-2 border rounded-md bg-background">
-                                        <div className="flex items-center gap-2 overflow-hidden">
-                                            <FileText className="h-5 w-5 text-destructive flex-shrink-0" />
-                                            <span className="text-sm font-medium truncate" title={file.name}>{file.name} ({totalPages} pages)</span>
-                                        </div>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-6 w-6 flex-shrink-0"
-                                            onClick={handleReset}
-                                            disabled={isSplitting}
-                                        >
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </div>
-                                <div className="space-y-1.5 mt-6">
+                           <div className="space-y-6">
+                               <div className="space-y-1.5">
                                     <Label htmlFor="page-ranges">Pages to extract</Label>
                                     <Textarea
                                         id="page-ranges"
@@ -249,19 +252,14 @@ const PdfSplitter = () => {
                                         Use commas to separate page numbers or ranges (e.g., 1, 3-5, 8).
                                     </p>
                                 </div>
-                           </>
+                                <Button onClick={handleSplit} disabled={isSplitting || !file} className="w-full">
+                                    {isSplitting ? 'Splitting...' : 'Split PDF'}
+                                </Button>
+                           </div>
                         )}
-                    </>
-                )}
-                
+                    </div>
+                </div>
             </CardContent>
-             {file && !showDownload && !isSplitting && (
-                <CardFooter className="mt-6 p-0">
-                    <Button onClick={handleSplit} disabled={isSplitting || !file}>
-                        {isSplitting ? 'Splitting...' : 'Split PDF'}
-                    </Button>
-                </CardFooter>
-            )}
         </Card>
     );
 };
