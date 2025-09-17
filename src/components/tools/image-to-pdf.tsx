@@ -18,6 +18,8 @@ const ImageToPdf = () => {
     const { toast } = useToast();
     const [progress, setProgress] = useState(0);
     const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
+    const [isPreparing, setIsPreparing] = useState(false);
+    const [prepareProgress, setPrepareProgress] = useState(0);
     const [showDownload, setShowDownload] = useState(false);
 
     const processFile = (selectedFile: File) => {
@@ -101,7 +103,6 @@ const ImageToPdf = () => {
                 if (currentProgress >= 100) {
                     clearInterval(interval);
                     setIsConverting(false);
-                    setShowDownload(true);
                     toast({
                         title: "Conversion Complete!",
                         description: "Your PDF is ready for download.",
@@ -120,6 +121,23 @@ const ImageToPdf = () => {
             setIsConverting(false);
         }
     };
+    
+    const handlePrepareDownload = () => {
+        if (!pdfBytes) return;
+        setIsPreparing(true);
+        setPrepareProgress(0);
+
+        let currentProgress = 0;
+        const interval = setInterval(() => {
+            currentProgress += 5;
+            setPrepareProgress(currentProgress);
+            if (currentProgress >= 100) {
+                clearInterval(interval);
+                setIsPreparing(false);
+                setShowDownload(true);
+            }
+        }, 150);
+    }
 
     const handleDownload = () => {
         if (!pdfBytes || !file) return;
@@ -142,25 +160,27 @@ const ImageToPdf = () => {
         setProgress(0);
         setShowDownload(false);
         setPdfBytes(null);
+        setIsPreparing(false);
+        setPrepareProgress(0);
     }
     
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Image to PDF</CardTitle>
-                <CardDescription>Convert your JPG or PNG images to a PDF document.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">Image to PDF</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Convert your JPG, PNG, and other images to a PDF document.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-0 mt-8">
                 {!imageUrl ? (
                     <div 
-                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer"
+                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer bg-card hover:border-primary/20 transition-colors"
                         onDragOver={onDragOver}
                         onDrop={onDrop}
                         onClick={() => fileInputRef.current?.click()}
                     >
                     <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground mb-2">Drag & drop your image here</p>
-                    <Button variant="outline" type="button">Browse File</Button>
+                    <p className="text-muted-foreground mb-2">Drag & drop your image here, or click to browse</p>
+                    <Button variant="outline" type="button" className="bg-transparent text-primary-foreground hover:bg-primary/5 hover:text-primary-foreground">Browse File</Button>
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -188,14 +208,20 @@ const ImageToPdf = () => {
                                 <X className="h-4 w-4" />
                             </Button>
                         </div>
-                        {isConverting && (
+                        {(isConverting || (progress > 0 && progress < 100)) && (
                             <div className="space-y-2 mt-6">
                                 <p>Converting...</p>
                                 <Progress value={progress} />
                             </div>
                         )}
-                        {showDownload && (
-                            <div className="mt-6 text-center">
+                        {isPreparing && (
+                            <div className="space-y-2 mt-6">
+                                <Label>Preparing Download...</Label>
+                                <Progress value={prepareProgress} />
+                            </div>
+                        )}
+                        {pdfBytes && !isConverting && progress === 100 && (
+                             <div className="mt-6 text-center">
                                 <h3 className="text-lg font-semibold mb-2">Conversion Successful!</h3>
                                 <p className="text-muted-foreground mb-4">Your PDF is ready to be downloaded.</p>
                             </div>
@@ -204,12 +230,18 @@ const ImageToPdf = () => {
                 )}
             </CardContent>
             {imageUrl && (
-                <CardFooter className="flex gap-2">
-                    {!showDownload ? (
+                <CardFooter className="flex gap-2 mt-6 p-0">
+                    {!pdfBytes && (
                         <Button onClick={handleConvert} disabled={isConverting}>
                             {isConverting ? 'Converting...' : 'Convert to PDF'}
                         </Button>
-                    ) : (
+                    )}
+                    {pdfBytes && !isConverting && !showDownload && (
+                         <Button onClick={handlePrepareDownload} disabled={isPreparing || showDownload}>
+                            {isPreparing ? 'Preparing...' : 'Prepare Download'}
+                        </Button>
+                    )}
+                    {showDownload && (
                         <Button onClick={handleDownload}>
                             Download PDF
                         </Button>
@@ -221,5 +253,3 @@ const ImageToPdf = () => {
 };
 
 export default ImageToPdf;
-
-    

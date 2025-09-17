@@ -27,11 +27,7 @@ export default function ToolPage({ params }: { params: { slug: string } }) {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 lg:p-12">
-      <div className="max-w-4xl">
-         <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{tool.title}</h1>
-            <p className="mt-2 text-lg text-muted-foreground">{tool.description}</p>
-        </div>
+      <div className="max-w-4xl mx-auto">
         <ToolComponent />
       </div>
     </div>

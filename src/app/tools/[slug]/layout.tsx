@@ -11,9 +11,11 @@ import {
     SidebarMenuItem,
     SidebarMenuButton,
     SidebarInset,
+    SidebarFooter,
 } from '@/components/ui/sidebar';
 import { tools, Tool } from '@/lib/tools';
-import { CircleGauge } from 'lucide-react';
+import { CircleGauge, Settings } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 export default function ToolLayout({
   children,
@@ -35,8 +37,10 @@ export default function ToolLayout({
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
-            <CircleGauge className="h-7 w-7 text-primary" />
-            <h2 className="text-xl font-bold tracking-tight">OmniToolbox</h2>
+            <Avatar className="h-8 w-8 bg-sidebar-accent">
+                <AvatarFallback className="bg-transparent text-lg">O</AvatarFallback>
+            </Avatar>
+            <h2 className="text-lg font-semibold tracking-tight">OmniToolbox</h2>
           </div>
         </SidebarHeader>
         <SidebarContent>
@@ -56,6 +60,17 @@ export default function ToolLayout({
             ))}
           </SidebarMenu>
         </SidebarContent>
+        <SidebarFooter>
+            <div className="flex items-center gap-2">
+                <Avatar className="h-8 w-8">
+                    <AvatarFallback>N</AvatarFallback>
+                </Avatar>
+                 <div className="flex flex-col">
+                    <span className="text-sm font-medium">Nancy</span>
+                    <span className="text-xs text-muted-foreground">nancy@example.com</span>
+                </div>
+            </div>
+        </SidebarFooter>
       </Sidebar>
       <SidebarInset>
         {children}
