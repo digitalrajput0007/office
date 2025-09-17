@@ -24,6 +24,8 @@ const ImageResizer = () => {
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const aspectRatio = useRef(1);
+    const [isDownloading, setIsDownloading] = useState(false);
+    const [downloadProgress, setDownloadProgress] = useState(0);
 
     const processFile = (selectedFile: File) => {
         setFile(selectedFile);
@@ -94,6 +96,8 @@ const ImageResizer = () => {
         setIsResizing(true);
         setResizedUrl(null);
         setProgress(0);
+        setDownloadProgress(0);
+        setIsDownloading(false);
 
         const img = document.createElement('img');
         img.src = originalUrl;
@@ -117,9 +121,31 @@ const ImageResizer = () => {
                         setIsResizing(false);
                     }, file.type);
                 }
-            }, 150); // 3 seconds
+            }, 150);
         };
     };
+
+    const handleDownload = () => {
+        if (!resizedUrl) return;
+        setIsDownloading(true);
+        setDownloadProgress(0);
+
+        let currentProgress = 0;
+        const interval = setInterval(() => {
+            currentProgress += 5;
+            setDownloadProgress(currentProgress);
+            if (currentProgress >= 100) {
+                clearInterval(interval);
+                const link = document.createElement('a');
+                link.href = resizedUrl;
+                link.download = `resized-${file?.name}`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setIsDownloading(false);
+            }
+        }, 150);
+    }
 
     const handleReset = () => {
         setFile(null);
@@ -129,6 +155,8 @@ const ImageResizer = () => {
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
+        setIsDownloading(false);
+        setDownloadProgress(0);
     }
 
     return (
@@ -206,17 +234,23 @@ const ImageResizer = () => {
                                 <p className="text-sm text-muted-foreground">{width} x {height} px</p>
                             </div>
                         )}
+                         {isDownloading && (
+                            <div className="space-y-2">
+                                <Label>Preparing Download...</Label>
+                                <Progress value={downloadProgress} />
+                            </div>
+                        )}
                     </>
                 )}
             </CardContent>
             {originalUrl && (
                 <CardFooter className="flex gap-2">
-                    <Button onClick={handleResize} disabled={!file || isResizing}>
+                    <Button onClick={handleResize} disabled={!file || isResizing || isDownloading}>
                         {isResizing ? 'Resizing...' : 'Resize Image'}
                     </Button>
                     {resizedUrl && !isResizing && progress === 100 && (
-                        <Button asChild variant="outline">
-                            <a href={resizedUrl} download={`resized-${file?.name}`}>Download</a>
+                        <Button onClick={handleDownload} variant="outline" disabled={isDownloading}>
+                            {isDownloading ? 'Preparing...' : 'Download'}
                         </Button>
                     )}
                 </CardFooter>

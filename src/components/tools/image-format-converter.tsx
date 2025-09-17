@@ -22,6 +22,8 @@ const ImageFormatConverter = () => {
     const [progress, setProgress] = useState(0);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isDownloading, setIsDownloading] = useState(false);
+    const [downloadProgress, setDownloadProgress] = useState(0);
 
     const processFile = (selectedFile: File) => {
         setFile(selectedFile);
@@ -63,6 +65,8 @@ const ImageFormatConverter = () => {
         setIsConverting(true);
         setConvertedUrl(null);
         setProgress(0);
+        setIsDownloading(false);
+        setDownloadProgress(0);
 
         const reader = new FileReader();
         reader.readAsDataURL(file);
@@ -93,10 +97,32 @@ const ImageFormatConverter = () => {
                             setIsConverting(false);
                         }, toFormat, 0.9);
                     }
-                }, 150); // 3 seconds
+                }, 150);
             };
         };
     };
+
+    const handleDownload = () => {
+        if (!convertedUrl) return;
+        setIsDownloading(true);
+        setDownloadProgress(0);
+
+        let currentProgress = 0;
+        const interval = setInterval(() => {
+            currentProgress += 5;
+            setDownloadProgress(currentProgress);
+            if (currentProgress >= 100) {
+                clearInterval(interval);
+                const link = document.createElement('a');
+                link.href = convertedUrl;
+                link.download = `converted-image.${getFileExtension(toFormat)}`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setIsDownloading(false);
+            }
+        }, 150);
+    }
 
     const handleReset = () => {
         setFile(null);
@@ -106,6 +132,8 @@ const ImageFormatConverter = () => {
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
+        setIsDownloading(false);
+        setDownloadProgress(0);
     }
 
     const getFileExtension = (format: Format) => {
@@ -192,17 +220,23 @@ const ImageFormatConverter = () => {
                                 </div>
                             </div>
                         )}
+                        {isDownloading && (
+                            <div className="space-y-2">
+                                <Label>Preparing Download...</Label>
+                                <Progress value={downloadProgress} />
+                            </div>
+                        )}
                     </>
                 )}
             </CardContent>
             {originalUrl && (
                 <CardFooter className="flex gap-2">
-                    <Button onClick={handleConvert} disabled={!file || isConverting}>
+                    <Button onClick={handleConvert} disabled={!file || isConverting || isDownloading}>
                         {isConverting ? 'Converting...' : 'Convert'}
                     </Button>
                     {convertedUrl && !isConverting && progress === 100 && (
-                        <Button asChild variant="outline">
-                            <a href={convertedUrl} download={`converted-image.${getFileExtension(toFormat)}`}>Download Converted Image</a>
+                        <Button onClick={handleDownload} variant="outline" disabled={isDownloading}>
+                             {isDownloading ? 'Preparing...' : 'Download Converted Image'}
                         </Button>
                     )}
                 </CardFooter>
