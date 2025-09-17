@@ -9,7 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
-import { UploadCloud, X } from 'lucide-react';
+import { UploadCloud, X, CheckCircle } from 'lucide-react';
 
 const ImageResizer = () => {
     const [file, setFile] = useState<File | null>(null);
@@ -24,8 +24,6 @@ const ImageResizer = () => {
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const aspectRatio = useRef(1);
-    const [isPreparing, setIsPreparing] = useState(false);
-    const [prepareProgress, setPrepareProgress] = useState(0);
     const [showDownload, setShowDownload] = useState(false);
 
     const processFile = (selectedFile: File) => {
@@ -98,8 +96,6 @@ const ImageResizer = () => {
         setIsResizing(true);
         setResizedUrl(null);
         setProgress(0);
-        setPrepareProgress(0);
-        setIsPreparing(false);
         setShowDownload(false);
 
         const img = document.createElement('img');
@@ -113,7 +109,7 @@ const ImageResizer = () => {
 
             let currentProgress = 0;
             const interval = setInterval(() => {
-                currentProgress += 5;
+                currentProgress += 100/60; // 3 seconds at 60fps
                 setProgress(currentProgress);
                 if (currentProgress >= 100) {
                     clearInterval(interval);
@@ -122,28 +118,12 @@ const ImageResizer = () => {
                             setResizedUrl(URL.createObjectURL(blob));
                         }
                         setIsResizing(false);
+                        setShowDownload(true);
                     }, file.type);
                 }
-            }, 150);
+            }, 50);
         };
     };
-
-    const handlePrepareDownload = () => {
-        if (!resizedUrl) return;
-        setIsPreparing(true);
-        setPrepareProgress(0);
-
-        let currentProgress = 0;
-        const interval = setInterval(() => {
-            currentProgress += 5;
-            setPrepareProgress(currentProgress);
-            if (currentProgress >= 100) {
-                clearInterval(interval);
-                setIsPreparing(false);
-                setShowDownload(true);
-            }
-        }, 150);
-    }
     
     const handleDownload = () => {
         if (!resizedUrl) return;
@@ -164,28 +144,29 @@ const ImageResizer = () => {
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
-        setIsPreparing(false);
-        setPrepareProgress(0);
         setShowDownload(false);
+        setIsResizing(false);
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Image Resizer</CardTitle>
-                <CardDescription>Upload an image and specify new dimensions to resize it.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">Image Resizer</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Upload an image and specify new dimensions to resize it.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-0 mt-8">
                  {!originalUrl ? (
                     <div 
-                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer"
+                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer bg-card hover:border-primary/20 transition-colors"
                         onDragOver={onDragOver}
                         onDrop={onDrop}
                         onClick={() => fileInputRef.current?.click()}
                     >
-                      <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
-                      <p className="text-muted-foreground mb-2">Drag & drop your image here, or click to browse</p>
-                      <Button variant="outline" type="button">Browse File</Button>
+                      <div className="text-center">
+                        <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
+                        <p className="text-sm text-muted-foreground">PNG, JPG, WEBP accepted</p>
+                      </div>
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -196,74 +177,76 @@ const ImageResizer = () => {
                     </div>
                 ) : (
                     <>
-                        <div className="relative aspect-video rounded-lg border overflow-hidden group bg-muted/20">
+                        <div className="relative aspect-video rounded-lg border overflow-hidden group bg-card">
                            <Image
-                                src={originalUrl}
+                                src={showDownload && resizedUrl ? resizedUrl : originalUrl}
                                 alt="Preview"
                                 layout="fill"
                                 objectFit="contain"
                                 className="p-4"
                             />
+                            {showDownload && (
+                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center flex-col gap-4">
+                                    <CheckCircle className="h-16 w-16 text-white" />
+                                    <h3 className="text-2xl font-bold text-white">Done!</h3>
+                                </div>
+                            )}
                              <Button
                                 variant="destructive"
                                 size="icon"
                                 className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
                                 onClick={handleReset}
+                                disabled={isResizing}
                             >
                                 <X className="h-4 w-4" />
                             </Button>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="width">Width (px)</Label>
-                                <Input id="width" type="number" value={width} onChange={handleWidthChange} />
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label htmlFor="height">Height (px)</Label>
-                                <Input id="height" type="number" value={height} onChange={handleHeightChange} />
-                            </div>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <Switch id="aspect-ratio" checked={keepAspectRatio} onCheckedChange={setKeepAspectRatio} />
-                            <Label htmlFor="aspect-ratio">Keep aspect ratio</Label>
-                        </div>
                         
-                        {(isResizing || (progress > 0 && progress < 100)) && (
-                            <div className="space-y-2">
-                                <Label>Resizing...</Label>
+                        {!showDownload && !isResizing && (
+                            <>
+                            <div className="grid grid-cols-2 gap-4 mt-6">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="width">Width (px)</Label>
+                                    <Input id="width" type="number" value={width} onChange={handleWidthChange} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="height">Height (px)</Label>
+                                    <Input id="height" type="number" value={height} onChange={handleHeightChange} />
+                                </div>
+                            </div>
+                            <div className="flex items-center space-x-2 mt-4">
+                                <Switch id="aspect-ratio" checked={keepAspectRatio} onCheckedChange={setKeepAspectRatio} />
+                                <Label htmlFor="aspect-ratio">Keep aspect ratio</Label>
+                            </div>
+                            </>
+                        )}
+                        
+                        {isResizing && (
+                            <div className="space-y-2 mt-6">
+                                <p>Resizing...</p>
                                 <Progress value={progress} />
                             </div>
                         )}
 
-                        {resizedUrl && !isResizing && progress === 100 && (
-                            <div className="space-y-2">
-                                <h3 className="font-semibold">Resized Preview</h3>
-                                 <div className="relative aspect-video rounded-lg border overflow-hidden bg-muted/20">
-                                   <Image src={resizedUrl} alt="Resized" layout="fill" objectFit="contain" className="p-4" />
+                        {showDownload && resizedUrl && (
+                            <div className="text-center rounded-lg bg-card border p-8 mt-6">
+                                <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
+                                <h3 className="text-xl font-bold mb-2">Resize Complete</h3>
+                                <p className="text-muted-foreground mb-4">Your image has been resized to {width} x {height} pixels.</p>
+                                <div className="flex gap-2 justify-center">
+                                    <Button onClick={handleDownload}>Download Image</Button>
+                                    <Button variant="ghost" onClick={handleReset}>Resize another</Button>
                                 </div>
-                                <p className="text-sm text-muted-foreground">{width} x {height} px</p>
-                            </div>
-                        )}
-                         {isPreparing && (
-                            <div className="space-y-2">
-                                <Label>Preparing Download...</Label>
-                                <Progress value={prepareProgress} />
                             </div>
                         )}
                     </>
                 )}
             </CardContent>
-            {originalUrl && (
-                <CardFooter className="flex gap-2">
-                    <Button onClick={handleResize} disabled={!file || isResizing || isPreparing}>
+            {originalUrl && !showDownload && (
+                <CardFooter className="flex gap-2 mt-6 p-0">
+                    <Button onClick={handleResize} disabled={!file || isResizing}>
                         {isResizing ? 'Resizing...' : 'Resize Image'}
                     </Button>
-                    {resizedUrl && !isResizing && progress === 100 && !showDownload && (
-                        <Button onClick={handlePrepareDownload} variant="outline" disabled={isPreparing}>
-                            {isPreparing ? 'Preparing...' : 'Prepare Download'}
-                        </Button>
-                    )}
-                    {showDownload && <Button onClick={handleDownload}>Download</Button>}
                 </CardFooter>
             )}
         </Card>

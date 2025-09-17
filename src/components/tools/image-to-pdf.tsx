@@ -5,7 +5,7 @@ import { useState, useRef, ChangeEvent, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, X } from 'lucide-react';
+import { UploadCloud, X, CheckCircle } from 'lucide-react';
 import Image from 'next/image';
 import { PDFDocument } from 'pdf-lib';
 import { Progress } from '../ui/progress';
@@ -18,8 +18,6 @@ const ImageToPdf = () => {
     const { toast } = useToast();
     const [progress, setProgress] = useState(0);
     const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
-    const [isPreparing, setIsPreparing] = useState(false);
-    const [prepareProgress, setPrepareProgress] = useState(0);
     const [showDownload, setShowDownload] = useState(false);
 
     const processFile = (selectedFile: File) => {
@@ -36,6 +34,7 @@ const ImageToPdf = () => {
         setShowDownload(false);
         setPdfBytes(null);
         setProgress(0);
+        setIsConverting(false);
     };
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -68,48 +67,45 @@ const ImageToPdf = () => {
         
         try {
             const imageBytes = await file.arrayBuffer();
-            const pdfDoc = await PDFDocument.create();
             
-            let image;
-            if (file.type === 'image/jpeg') {
-                image = await pdfDoc.embedJpg(imageBytes);
-            } else if (file.type === 'image/png') {
-                image = await pdfDoc.embedPng(imageBytes)
-            } else {
-                 toast({
-                    title: "Unsupported Image Type",
-                    description: "Please use a JPG or PNG file.",
-                    variant: "destructive",
-                });
-                setIsConverting(false);
-                return;
-            }
-            
-            const page = pdfDoc.addPage([image.width, image.height]);
-            page.drawImage(image, {
-                x: 0,
-                y: 0,
-                width: image.width,
-                height: image.height,
-            });
-
-            const finalPdfBytes = await pdfDoc.save();
-            setPdfBytes(finalPdfBytes);
-
             let currentProgress = 0;
-            const interval = setInterval(() => {
-                currentProgress += 5;
+            const interval = setInterval(async () => {
+                currentProgress += 100/60; // 3 seconds at 60fps
                 setProgress(currentProgress);
                 if (currentProgress >= 100) {
                     clearInterval(interval);
-                    setIsConverting(false);
-                    toast({
-                        title: "Conversion Complete!",
-                        description: "Your PDF is ready for download.",
+                    
+                    const pdfDoc = await PDFDocument.create();
+            
+                    let image;
+                    if (file.type === 'image/jpeg') {
+                        image = await pdfDoc.embedJpg(imageBytes);
+                    } else if (file.type === 'image/png') {
+                        image = await pdfDoc.embedPng(imageBytes)
+                    } else {
+                         toast({
+                            title: "Unsupported Image Type",
+                            description: "Please use a JPG or PNG file.",
+                            variant: "destructive",
+                        });
+                        setIsConverting(false);
+                        return;
+                    }
+                    
+                    const page = pdfDoc.addPage([image.width, image.height]);
+                    page.drawImage(image, {
+                        x: 0,
+                        y: 0,
+                        width: image.width,
+                        height: image.height,
                     });
+        
+                    const finalPdfBytes = await pdfDoc.save();
+                    setPdfBytes(finalPdfBytes);
+                    setIsConverting(false);
+                    setShowDownload(true);
                 }
-            }, 150);
-
+            }, 50);
 
         } catch (error) {
             console.error(error);
@@ -121,23 +117,6 @@ const ImageToPdf = () => {
             setIsConverting(false);
         }
     };
-    
-    const handlePrepareDownload = () => {
-        if (!pdfBytes) return;
-        setIsPreparing(true);
-        setPrepareProgress(0);
-
-        let currentProgress = 0;
-        const interval = setInterval(() => {
-            currentProgress += 5;
-            setPrepareProgress(currentProgress);
-            if (currentProgress >= 100) {
-                clearInterval(interval);
-                setIsPreparing(false);
-                setShowDownload(true);
-            }
-        }, 150);
-    }
 
     const handleDownload = () => {
         if (!pdfBytes || !file) return;
@@ -160,8 +139,6 @@ const ImageToPdf = () => {
         setProgress(0);
         setShowDownload(false);
         setPdfBytes(null);
-        setIsPreparing(false);
-        setPrepareProgress(0);
     }
     
     return (
@@ -178,9 +155,11 @@ const ImageToPdf = () => {
                         onDrop={onDrop}
                         onClick={() => fileInputRef.current?.click()}
                     >
-                    <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground mb-2">Drag & drop your image here, or click to browse</p>
-                    <Button variant="outline" type="button" className="bg-transparent text-primary-foreground hover:bg-primary/5 hover:text-primary-foreground">Browse File</Button>
+                    <div className="text-center">
+                        <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
+                        <p className="text-sm text-muted-foreground">PNG, JPG, WEBP accepted</p>
+                    </div>
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -191,7 +170,7 @@ const ImageToPdf = () => {
                     </div>
                 ) : (
                     <>
-                        <div className="relative aspect-video rounded-lg border overflow-hidden group bg-muted/20">
+                        <div className="relative aspect-video rounded-lg border overflow-hidden group bg-card">
                             <Image
                                 src={imageUrl}
                                 alt="Preview"
@@ -199,53 +178,48 @@ const ImageToPdf = () => {
                                 objectFit="contain"
                                 className="p-4"
                             />
+                             {showDownload && (
+                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center flex-col gap-4">
+                                    <CheckCircle className="h-16 w-16 text-white" />
+                                    <h3 className="text-2xl font-bold text-white">Done!</h3>
+                                </div>
+                            )}
                             <Button
                                 variant="destructive"
                                 size="icon"
                                 className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
                                 onClick={handleReset}
+                                disabled={isConverting}
                             >
                                 <X className="h-4 w-4" />
                             </Button>
                         </div>
-                        {(isConverting || (progress > 0 && progress < 100)) && (
+                        {isConverting && (
                             <div className="space-y-2 mt-6">
-                                <p>Converting...</p>
+                                <p>Converting to PDF...</p>
                                 <Progress value={progress} />
                             </div>
                         )}
-                        {isPreparing && (
-                            <div className="space-y-2 mt-6">
-                                <Label>Preparing Download...</Label>
-                                <Progress value={prepareProgress} />
-                            </div>
-                        )}
-                        {pdfBytes && !isConverting && progress === 100 && (
-                             <div className="mt-6 text-center">
-                                <h3 className="text-lg font-semibold mb-2">Conversion Successful!</h3>
-                                <p className="text-muted-foreground mb-4">Your PDF is ready to be downloaded.</p>
+                        
+                        {showDownload && (
+                             <div className="text-center rounded-lg bg-card border p-8 mt-6">
+                                <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
+                                <h3 className="text-xl font-bold mb-2">Conversion Complete!</h3>
+                                <p className="text-muted-foreground mb-4">Your image has been converted to a PDF document.</p>
+                                <div className="flex gap-2 justify-center">
+                                    <Button onClick={handleDownload}>Download PDF</Button>
+                                    <Button variant="ghost" onClick={handleReset}>Convert another</Button>
+                                </div>
                             </div>
                         )}
                     </>
                 )}
             </CardContent>
-            {imageUrl && (
+            {imageUrl && !showDownload && !isConverting && (
                 <CardFooter className="flex gap-2 mt-6 p-0">
-                    {!pdfBytes && (
-                        <Button onClick={handleConvert} disabled={isConverting}>
-                            {isConverting ? 'Converting...' : 'Convert to PDF'}
-                        </Button>
-                    )}
-                    {pdfBytes && !isConverting && !showDownload && (
-                         <Button onClick={handlePrepareDownload} disabled={isPreparing || showDownload}>
-                            {isPreparing ? 'Preparing...' : 'Prepare Download'}
-                        </Button>
-                    )}
-                    {showDownload && (
-                        <Button onClick={handleDownload}>
-                            Download PDF
-                        </Button>
-                    )}
+                    <Button onClick={handleConvert} disabled={isConverting}>
+                        {isConverting ? 'Converting...' : 'Convert to PDF'}
+                    </Button>
                 </CardFooter>
             )}
         </Card>

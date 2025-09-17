@@ -3,11 +3,10 @@
 import { useState, useRef, ChangeEvent, MouseEvent, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
-import { Wand2, UploadCloud, X } from 'lucide-react';
+import { Wand2, UploadCloud, X, CheckCircle } from 'lucide-react';
 import Image from 'next/image';
 import { Progress } from '../ui/progress';
 
@@ -22,6 +21,8 @@ const BackgroundRemover = () => {
     const [progress, setProgress] = useState(0);
     const [showDownload, setShowDownload] = useState(false);
     const { toast } = useToast();
+    const [isDone, setIsDone] = useState(false);
+
 
     const processFile = (selectedFile: File) => {
         setFile(selectedFile);
@@ -29,6 +30,7 @@ const BackgroundRemover = () => {
         setImageUrl(url);
         setProcessedUrl(null);
         setShowDownload(false);
+        setIsDone(false);
         
         const img = new window.Image();
         img.src = url;
@@ -130,14 +132,15 @@ const BackgroundRemover = () => {
         
         let currentProgress = 0;
         const interval = setInterval(() => {
-            currentProgress += 5;
+            currentProgress += 100/60; // 3 seconds at 60fps
             setProgress(currentProgress);
             if (currentProgress >= 100) {
                 clearInterval(interval);
                 setIsProcessing(false);
                 setShowDownload(true);
+                setIsDone(true);
             }
-        }, 150);
+        }, 50);
     }
 
     const handleDownload = () => {
@@ -155,6 +158,7 @@ const BackgroundRemover = () => {
         setProgress(0);
         setIsProcessing(false);
         setShowDownload(false);
+        setIsDone(false);
         if(fileInputRef.current) {
             fileInputRef.current.value = "";
         }
@@ -162,22 +166,24 @@ const BackgroundRemover = () => {
 
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Background Remover</CardTitle>
-                <CardDescription>A simple, client-side tool. Upload an image, then click a color to make it transparent.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">Background Remover</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">A simple, client-side tool. Upload an image, then click a color to make it transparent.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-0 mt-8">
                 {!imageUrl ? (
                      <div 
-                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer"
+                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer bg-card hover:border-primary/20 transition-colors"
                         onDragOver={onDragOver}
                         onDrop={onDrop}
                         onClick={() => fileInputRef.current?.click()}
                     >
-                      <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
-                      <p className="text-muted-foreground mb-2">Drag & drop your image here</p>
-                      <Button variant="outline" type="button">Browse File</Button>
+                      <div className="text-center">
+                        <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
+                        <p className="text-sm text-muted-foreground">PNG, JPG, WEBP accepted</p>
+                      </div>
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -188,36 +194,52 @@ const BackgroundRemover = () => {
                     </div>
                 ) : (
                     <>
-                        <div className="space-y-2">
-                            <Label>Tolerance: {tolerance}</Label>
-                            <Slider value={[tolerance]} max={100} step={1} onValueChange={(val) => setTolerance(val[0])} />
-                        </div>
-                        <div className="flex flex-col items-center gap-4">
-                             <div className="flex items-center gap-2 text-primary p-2 bg-primary/10 rounded-md">
-                                <Wand2 className="h-5 w-5"/>
-                                <p className="font-medium">Click on the image to remove a color</p>
-                            </div>
+                        <div className="space-y-4">
                             <div className="relative aspect-video w-full rounded-lg border overflow-hidden group bg-muted/20">
                                 <canvas
                                     ref={canvasRef}
                                     onClick={handleCanvasClick}
                                     className="cursor-crosshair w-full h-full"
+                                    style={{ display: isDone ? 'none' : 'block' }}
                                 />
-                                {imageUrl && <Image src={imageUrl} alt="Original Preview" layout="fill" objectFit="contain" className="p-4 -z-10" />}
+                                {imageUrl && !isDone && <Image src={imageUrl} alt="Original Preview" layout="fill" objectFit="contain" className="p-4 -z-10" />}
+                                {isDone && processedUrl && <Image src={processedUrl} alt="Processed Preview" layout="fill" objectFit="contain" className="p-4" />}
+
+                                { isDone ? (
+                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center flex-col gap-4">
+                                        <CheckCircle className="h-16 w-16 text-white" />
+                                        <h3 className="text-2xl font-bold text-white">Done!</h3>
+                                    </div>
+                                ) : null }
 
                                 <Button
                                     variant="destructive"
                                     size="icon"
                                     className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
                                     onClick={handleReset}
+                                    disabled={isProcessing}
                                 >
                                     <X className="h-4 w-4" />
                                 </Button>
                             </div>
+
+                            {!isDone && (
+                                <div className="flex items-center gap-2 text-primary p-2 bg-primary/10 rounded-md">
+                                    <Wand2 className="h-5 w-5"/>
+                                    <p className="font-medium">Click on the image to remove a color</p>
+                                </div>
+                            )}
+
+                             {!isDone && (
+                                <div className="space-y-2">
+                                    <Label>Tolerance: {tolerance}</Label>
+                                    <Slider value={[tolerance]} max={100} step={1} onValueChange={(val) => setTolerance(val[0])} disabled={isProcessing} />
+                                </div>
+                            )}
                         </div>
                          {isProcessing && (
-                            <div className="space-y-2">
-                                <Label>Preparing Download...</Label>
+                            <div className="space-y-2 mt-6">
+                                <p>Preparing your image...</p>
                                 <Progress value={progress} />
                             </div>
                         )}
@@ -225,7 +247,7 @@ const BackgroundRemover = () => {
                 )}
             </CardContent>
             {imageUrl && (
-                <CardFooter>
+                <CardFooter className="flex gap-2 mt-6 p-0">
                      {showDownload ? (
                         <Button onClick={handleDownload}>Download Image</Button>
                     ) : (

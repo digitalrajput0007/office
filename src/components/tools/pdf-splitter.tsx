@@ -3,11 +3,10 @@
 import { useState, ChangeEvent, useRef, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { FileText, UploadCloud, X } from 'lucide-react';
+import { FileText, UploadCloud, X, CheckCircle } from 'lucide-react';
 import { PDFDocument } from 'pdf-lib';
 import { Textarea } from '../ui/textarea';
 
@@ -19,6 +18,9 @@ const PdfSplitter = () => {
     const [totalPages, setTotalPages] = useState(0);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [showDownload, setShowDownload] = useState(false);
+    const [splitPdfBytes, setSplitPdfBytes] = useState<Uint8Array | null>(null);
+
 
     const processFile = async (selectedFile: File) => {
          if (selectedFile.type !== 'application/pdf') {
@@ -29,6 +31,8 @@ const PdfSplitter = () => {
         setPageRanges('');
         setTotalPages(0);
         setProgress(0);
+        setShowDownload(false);
+        setSplitPdfBytes(null);
 
         try {
             const pdfBytes = await selectedFile.arrayBuffer();
@@ -77,64 +81,62 @@ const PdfSplitter = () => {
 
         setIsSplitting(true);
         setProgress(0);
+        setShowDownload(false);
 
         try {
-            const pdfBytes = await file.arrayBuffer();
-            const pdfDoc = await PDFDocument.load(pdfBytes);
-            const pageIndices: number[] = [];
 
-            const ranges = pageRanges.split(',').map(r => r.trim());
-            for (const range of ranges) {
-                if (range.includes('-')) {
-                    const [start, end] = range.split('-').map(Number);
-                    if (start > 0 && end <= totalPages && start <= end) {
-                        for (let i = start; i <= end; i++) {
-                            pageIndices.push(i - 1);
-                        }
-                    }
-                } else {
-                    const pageNum = Number(range);
-                    if (pageNum > 0 && pageNum <= totalPages) {
-                        pageIndices.push(pageNum - 1);
-                    }
-                }
-            }
-
-            const uniqueIndices = [...new Set(pageIndices)];
-
-            if (uniqueIndices.length === 0) {
-                 toast({ title: "Invalid page range", description: "Please specify valid pages to extract.", variant: "destructive" });
-                 setIsSplitting(false);
-                 return;
-            }
-
-            const subDoc = await PDFDocument.create();
-            const copiedPages = await subDoc.copyPages(pdfDoc, uniqueIndices);
-            copiedPages.forEach(page => subDoc.addPage(page));
-            
             let currentProgress = 0;
             const interval = setInterval(async () => {
-                currentProgress += 5;
+                currentProgress += 100/60; // 3 seconds at 60fps
                 setProgress(currentProgress);
                 if (currentProgress >= 100) {
                     clearInterval(interval);
                     
-                    const subDocBytes = await subDoc.save();
-                    const blob = new Blob([subDocBytes], { type: 'application/pdf' });
-                    const link = document.createElement('a');
-                    link.href = URL.createObjectURL(blob);
-                    link.download = `split-${file.name}`;
-                    link.click();
-                    URL.revokeObjectURL(link.href);
+                    const pdfBytes = await file.arrayBuffer();
+                    const pdfDoc = await PDFDocument.load(pdfBytes);
+                    const pageIndices: number[] = [];
 
-                     toast({
+                    const ranges = pageRanges.split(',').map(r => r.trim());
+                    for (const range of ranges) {
+                        if (range.includes('-')) {
+                            const [start, end] = range.split('-').map(Number);
+                            if (start > 0 && end <= totalPages && start <= end) {
+                                for (let i = start; i <= end; i++) {
+                                    pageIndices.push(i - 1);
+                                }
+                            }
+                        } else {
+                            const pageNum = Number(range);
+                            if (pageNum > 0 && pageNum <= totalPages) {
+                                pageIndices.push(pageNum - 1);
+                            }
+                        }
+                    }
+
+                    const uniqueIndices = [...new Set(pageIndices)];
+
+                    if (uniqueIndices.length === 0) {
+                        toast({ title: "Invalid page range", description: "Please specify valid pages to extract.", variant: "destructive" });
+                        setIsSplitting(false);
+                        return;
+                    }
+
+                    const subDoc = await PDFDocument.create();
+                    const copiedPages = await subDoc.copyPages(pdfDoc, uniqueIndices);
+                    copiedPages.forEach(page => subDoc.addPage(page));
+                    
+                    const subDocBytes = await subDoc.save();
+                    setSplitPdfBytes(subDocBytes);
+                    
+                    toast({
                         title: "Split Successful!",
-                        description: "Your new PDF has been downloaded.",
+                        description: "Your new PDF has been created.",
                     });
                     
                     setIsSplitting(false);
+                    setShowDownload(true);
                 }
-            }, 150);
+            }, 50);
 
         } catch (error) {
              toast({
@@ -146,33 +148,48 @@ const PdfSplitter = () => {
         }
     };
     
+    const handleDownload = () => {
+        if (!splitPdfBytes || !file) return;
+        const blob = new Blob([splitPdfBytes], { type: 'application/pdf' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `split-${file.name}`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+    
     const handleReset = () => {
         setFile(null);
         setTotalPages(0);
         setPageRanges('');
         setProgress(0);
+        setIsSplitting(false);
+        setShowDownload(false);
+        setSplitPdfBytes(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>PDF Splitter</CardTitle>
-                <CardDescription>Upload a PDF and specify pages or ranges to extract into a new document.</CardDescription>
+        <Card className="bg-transparent border-0 shadow-none">
+            <CardHeader className="p-0">
+                <CardTitle className="text-3xl font-bold tracking-tight">PDF Splitter</CardTitle>
+                <CardDescription className="text-muted-foreground mt-2">Upload a PDF and specify pages or ranges to extract into a new document.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-0 mt-8">
                  {!file ? (
                      <div 
-                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer"
+                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer bg-card hover:border-primary/20 transition-colors"
                         onDragOver={onDragOver}
                         onDrop={onDrop}
                         onClick={() => fileInputRef.current?.click()}
                     >
-                      <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
-                      <p className="text-muted-foreground mb-2">Drag & drop your PDF here</p>
-                      <Button variant="outline" type="button">Browse File</Button>
+                      <div className="text-center">
+                        <UploadCloud className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <p className="text-muted-foreground mb-2 font-semibold">Click to upload or drag and drop</p>
+                        <p className="text-sm text-muted-foreground">Only PDF files are accepted</p>
+                      </div>
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -183,48 +200,63 @@ const PdfSplitter = () => {
                     </div>
                  ) : (
                     <>
-                        <div>
-                            <h3 className="font-semibold mb-2">Selected File:</h3>
-                            <div className="flex items-center justify-between p-2 border rounded-md">
-                                <div className="flex items-center gap-2 overflow-hidden">
-                                    <FileText className="h-5 w-5 text-destructive flex-shrink-0" />
-                                    <span className="text-sm font-medium truncate" title={file.name}>{file.name} ({totalPages} pages)</span>
-                                </div>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6 flex-shrink-0"
-                                    onClick={handleReset}
-                                >
-                                    <X className="h-4 w-4" />
-                                </Button>
+                         {isSplitting && (
+                            <div className="space-y-2 mt-6">
+                                <p>Splitting your PDF...</p>
+                                <Progress value={progress} />
                             </div>
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="page-ranges">Pages to extract</Label>
-                             <Textarea
-                                id="page-ranges"
-                                placeholder="e.g., 1-3, 5, 7-9"
-                                value={pageRanges}
-                                onChange={(e) => setPageRanges(e.target.value)}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                Use commas to separate page numbers or ranges (e.g., 1, 3-5, 8).
-                            </p>
-                        </div>
+                        )}
+                        {showDownload ? (
+                            <div className="text-center rounded-lg bg-card border p-8">
+                                <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
+                                <h3 className="text-xl font-bold mb-2">Split Complete!</h3>
+                                <p className="text-muted-foreground mb-4">Your PDF has been split according to your selection.</p>
+                                <div className="flex gap-2 justify-center">
+                                    <Button onClick={handleDownload}>Download Split PDF</Button>
+                                    <Button variant="ghost" onClick={handleReset}>Split another</Button>
+                                </div>
+                           </div>
+                        ) : (
+                           <>
+                                <div className="p-4 border rounded-lg bg-card">
+                                    <h3 className="font-semibold mb-2 text-muted-foreground">Selected File:</h3>
+                                    <div className="flex items-center justify-between p-2 border rounded-md bg-background">
+                                        <div className="flex items-center gap-2 overflow-hidden">
+                                            <FileText className="h-5 w-5 text-destructive flex-shrink-0" />
+                                            <span className="text-sm font-medium truncate" title={file.name}>{file.name} ({totalPages} pages)</span>
+                                        </div>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-6 w-6 flex-shrink-0"
+                                            onClick={handleReset}
+                                            disabled={isSplitting}
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5 mt-6">
+                                    <Label htmlFor="page-ranges">Pages to extract</Label>
+                                    <Textarea
+                                        id="page-ranges"
+                                        placeholder="e.g., 1-3, 5, 7-9"
+                                        value={pageRanges}
+                                        onChange={(e) => setPageRanges(e.target.value)}
+                                        disabled={isSplitting}
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Use commas to separate page numbers or ranges (e.g., 1, 3-5, 8).
+                                    </p>
+                                </div>
+                           </>
+                        )}
                     </>
                 )}
                 
-                {isSplitting && (
-                     <div className="space-y-2">
-                        <Label>Splitting...</Label>
-                        <Progress value={progress} />
-                        <p className="text-sm text-muted-foreground text-center">{Math.round(progress)}%</p>
-                    </div>
-                )}
             </CardContent>
-             {file && (
-                <CardFooter>
+             {file && !showDownload && !isSplitting && (
+                <CardFooter className="mt-6 p-0">
                     <Button onClick={handleSplit} disabled={isSplitting || !file}>
                         {isSplitting ? 'Splitting...' : 'Split PDF'}
                     </Button>
