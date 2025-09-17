@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, ChangeEvent } from 'react';
+import { useState, ChangeEvent, useRef, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
+import { UploadCloud, X } from 'lucide-react';
 
 const ImageResizer = () => {
     const [file, setFile] = useState<File | null>(null);
@@ -21,29 +22,49 @@ const ImageResizer = () => {
     const [originalDimensions, setOriginalDimensions] = useState({ w: 0, h: 0 });
     const [keepAspectRatio, setKeepAspectRatio] = useState(true);
     const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const processFile = (selectedFile: File) => {
+        setFile(selectedFile);
+        setResizedUrl(null);
+        setProgress(0);
+        const reader = new FileReader();
+        reader.readAsDataURL(selectedFile);
+        reader.onload = (event) => {
+            const img = document.createElement('img');
+            const imgSrc = event.target?.result as string;
+            img.src = imgSrc;
+            setOriginalUrl(imgSrc);
+            img.onload = () => {
+                setOriginalDimensions({ w: img.width, h: img.height });
+                setWidth(img.width);
+                setHeight(img.height);
+            };
+        };
+    };
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
         if (selectedFile) {
-            setFile(selectedFile);
-            setResizedUrl(null);
-            const reader = new FileReader();
-            reader.readAsDataURL(selectedFile);
-            reader.onload = (event) => {
-                const img = document.createElement('img');
-                img.src = event.target?.result as string;
-                setOriginalUrl(img.src);
-                img.onload = () => {
-                    setOriginalDimensions({ w: img.width, h: img.height });
-                    setWidth(img.width);
-                    setHeight(img.height);
-                };
-            };
+            processFile(selectedFile);
         }
     };
+    
+    const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+    }, []);
+
+    const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            processFile(e.dataTransfer.files[0]);
+        }
+    }, []);
 
     const handleWidthChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const newWidth = parseInt(e.target.value, 10);
+        const newWidth = parseInt(e.target.value, 10) || 0;
         setWidth(newWidth);
         if (keepAspectRatio && originalDimensions.w > 0) {
             const newHeight = Math.round((newWidth / originalDimensions.w) * originalDimensions.h);
@@ -52,7 +73,7 @@ const ImageResizer = () => {
     };
 
     const handleHeightChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const newHeight = parseInt(e.target.value, 10);
+        const newHeight = parseInt(e.target.value, 10) || 0;
         setHeight(newHeight);
         if (keepAspectRatio && originalDimensions.h > 0) {
             const newWidth = Math.round((newHeight / originalDimensions.h) * originalDimensions.w);
@@ -67,6 +88,7 @@ const ImageResizer = () => {
         }
 
         setIsResizing(true);
+        setResizedUrl(null);
         setProgress(0);
 
         const img = document.createElement('img');
@@ -80,7 +102,7 @@ const ImageResizer = () => {
 
             let currentProgress = 0;
             const interval = setInterval(() => {
-                currentProgress += 10;
+                currentProgress += 5;
                 setProgress(currentProgress);
                 if (currentProgress >= 100) {
                     clearInterval(interval);
@@ -91,9 +113,19 @@ const ImageResizer = () => {
                         setIsResizing(false);
                     }, file.type);
                 }
-            }, 50);
+            }, 150); // 3 seconds
         };
     };
+
+    const handleReset = () => {
+        setFile(null);
+        setOriginalUrl(null);
+        setResizedUrl(null);
+        setProgress(0);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
+    }
 
     return (
         <Card>
@@ -102,13 +134,43 @@ const ImageResizer = () => {
                 <CardDescription>Upload an image and specify new dimensions to resize it.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="grid w-full max-w-sm items-center gap-1.5">
-                    <Label htmlFor="image-resize">Image</Label>
-                    <Input id="image-resize" type="file" accept="image/*" onChange={handleFileChange} />
-                </div>
-                
-                {originalUrl && (
+                 {!originalUrl ? (
+                    <div 
+                        className="relative flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed border-muted rounded-lg cursor-pointer"
+                        onDragOver={onDragOver}
+                        onDrop={onDrop}
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                      <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
+                      <p className="text-muted-foreground mb-2">Drag & drop your image here, or click to browse</p>
+                      <Button variant="outline" type="button">Browse File</Button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleFileChange}
+                      />
+                    </div>
+                ) : (
                     <>
+                        <div className="relative aspect-video rounded-lg border overflow-hidden group bg-muted/20">
+                           <Image
+                                src={originalUrl}
+                                alt="Preview"
+                                layout="fill"
+                                objectFit="contain"
+                                className="p-4"
+                            />
+                             <Button
+                                variant="destructive"
+                                size="icon"
+                                className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={handleReset}
+                            >
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">
                                 <Label htmlFor="width">Width (px)</Label>
@@ -123,39 +185,38 @@ const ImageResizer = () => {
                             <Switch id="aspect-ratio" checked={keepAspectRatio} onCheckedChange={setKeepAspectRatio} />
                             <Label htmlFor="aspect-ratio">Keep aspect ratio</Label>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        
+                        {(isResizing || (progress > 0 && progress < 100)) && (
                             <div className="space-y-2">
-                                <h3 className="font-semibold">Original</h3>
-                                <Image src={originalUrl} alt="Original" width={400} height={300} className="rounded-md object-contain border" />
-                                <p className="text-sm text-muted-foreground">{originalDimensions.w} x {originalDimensions.h} px</p>
+                                <Label>Resizing...</Label>
+                                <Progress value={progress} />
                             </div>
-                             <div className="space-y-2">
-                                <h3 className="font-semibold">Resized</h3>
-                                {isResizing ? <Progress value={progress} /> : resizedUrl ? (
-                                    <>
-                                        <Image src={resizedUrl} alt="Resized" width={400} height={300} className="rounded-md object-contain border" />
-                                        <p className="text-sm text-muted-foreground">{width} x {height} px</p>
-                                    </>
-                                ) : (
-                                    <div className="flex items-center justify-center h-[300px] border rounded-md bg-muted/50">
-                                        <p className="text-muted-foreground">Resized image will appear here</p>
-                                    </div>
-                                )}
+                        )}
+
+                        {resizedUrl && !isResizing && progress === 100 && (
+                            <div className="space-y-2">
+                                <h3 className="font-semibold">Resized Preview</h3>
+                                 <div className="relative aspect-video rounded-lg border overflow-hidden bg-muted/20">
+                                   <Image src={resizedUrl} alt="Resized" layout="fill" objectFit="contain" className="p-4" />
+                                </div>
+                                <p className="text-sm text-muted-foreground">{width} x {height} px</p>
                             </div>
-                        </div>
+                        )}
                     </>
                 )}
             </CardContent>
-            <CardFooter className="flex gap-2">
-                <Button onClick={handleResize} disabled={!file || isResizing}>
-                    {isResizing ? 'Resizing...' : 'Resize Image'}
-                </Button>
-                {resizedUrl && (
-                    <Button asChild variant="outline">
-                        <a href={resizedUrl} download={`resized-${file?.name}`}>Download</a>
+            {originalUrl && (
+                <CardFooter className="flex gap-2">
+                    <Button onClick={handleResize} disabled={!file || isResizing}>
+                        {isResizing ? 'Resizing...' : 'Resize Image'}
                     </Button>
-                )}
-            </CardFooter>
+                    {resizedUrl && !isResizing && progress === 100 && (
+                        <Button asChild variant="outline">
+                            <a href={resizedUrl} download={`resized-${file?.name}`}>Download</a>
+                        </Button>
+                    )}
+                </CardFooter>
+            )}
         </Card>
     );
 };

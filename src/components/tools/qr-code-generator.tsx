@@ -16,30 +16,6 @@ const QrCodeGenerator = () => {
     const [progress, setProgress] = useState(0);
     const { toast } = useToast();
 
-    useEffect(() => {
-        let timer: NodeJS.Timeout;
-        if (isGenerating) {
-            setProgress(0);
-            const totalDuration = 3000;
-            const interval = 50;
-            const increment = (interval / totalDuration) * 100;
-            
-            timer = setInterval(() => {
-                setProgress(prev => {
-                    if (prev >= 100) {
-                        clearInterval(timer);
-                        const encodedText = encodeURIComponent(text);
-                        setQrCodeUrl(`https://api.qrserver.com/v1/create-qr-code/?data=${encodedText}&size=250x250`);
-                        setIsGenerating(false);
-                        return 100;
-                    }
-                    return prev + increment;
-                });
-            }, interval);
-        }
-        return () => clearInterval(timer);
-    }, [isGenerating, text]);
-
     const handleGenerate = () => {
         if (!text.trim()) {
             toast({
@@ -50,6 +26,20 @@ const QrCodeGenerator = () => {
             return;
         }
         setIsGenerating(true);
+        setQrCodeUrl('');
+        setProgress(0);
+        
+        let currentProgress = 0;
+        const interval = setInterval(() => {
+          currentProgress += 5;
+          setProgress(currentProgress);
+          if (currentProgress >= 100) {
+            clearInterval(interval);
+            const encodedText = encodeURIComponent(text);
+            setQrCodeUrl(`https://api.qrserver.com/v1/create-qr-code/?data=${encodedText}&size=250x250`);
+            setIsGenerating(false);
+          }
+        }, 150); // 3 seconds
     };
     
     const handleDownload = async () => {
@@ -91,15 +81,15 @@ const QrCodeGenerator = () => {
                     />
                 </div>
                 
-                {isGenerating && (
+                {(isGenerating || (progress > 0 && progress < 100)) && (
                      <div className="space-y-2">
                         <Label>Generating...</Label>
                         <Progress value={progress} />
                     </div>
                 )}
                 
-                {qrCodeUrl && !isGenerating && (
-                    <div className="flex flex-col items-center gap-4">
+                {qrCodeUrl && !isGenerating && progress === 100 && (
+                    <div className="flex flex-col items-center gap-4 pt-4">
                         <Image src={qrCodeUrl} alt="Generated QR Code" width={250} height={250} className="rounded-lg border" />
                         <Button onClick={handleDownload} variant="outline">Download QR Code</Button>
                     </div>
