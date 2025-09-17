@@ -1,27 +1,29 @@
 import { ToolCard } from "@/components/tool-card";
 import { tools } from "@/lib/tools";
+import { CircleGauge } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen">
-      <main className="flex-1 container mx-auto px-4 py-16 md:py-24">
-        <div className="text-center mb-16">
-            <h1 className="text-5xl md:text-7xl font-headline font-bold tracking-tight mb-4">Your All-in-One Utility Hub</h1>
-            <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              OmniToolbox provides a suite of powerful, easy-to-use online tools to streamline your daily tasks. No installation, completely free.
+    <div className="flex flex-col min-h-screen bg-background">
+      <header className="container mx-auto px-4 py-6">
+        <div className="flex items-center gap-2">
+          <CircleGauge className="h-7 w-7 text-primary" />
+          <h2 className="text-xl font-bold tracking-tight">OmniToolbox</h2>
+        </div>
+      </header>
+      <main className="flex-1 container mx-auto px-4 pb-16 md:pb-24">
+        <div className="text-left mb-12">
+            <h1 className="text-5xl md:text-6xl font-headline font-bold tracking-tighter mb-4">Your All-in-One Utility Hub</h1>
+            <p className="mt-3 text-lg text-muted-foreground max-w-2xl">
+              A free, open-source suite of online tools.
             </p>
         </div>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {tools.map((tool) => (
             <ToolCard key={tool.slug} {...tool} />
           ))}
         </div>
       </main>
-      <footer className="py-6 px-4">
-         <div className="w-8 h-8 rounded-full bg-card flex items-center justify-center text-lg font-bold text-foreground">
-          N
-         </div>
-      </footer>
     </div>
   );
 }
