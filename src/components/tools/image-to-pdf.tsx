@@ -1,126 +1,147 @@
 "use client";
 
-import { useState, ChangeEvent, useEffect } from 'react';
+import { useState, useRef, ChangeEvent, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { X, FileIcon } from 'lucide-react';
+import { UploadCloud, X } from 'lucide-react';
 import Image from 'next/image';
-
+import { Label } from '../ui/label';
 
 const ImageToPdf = () => {
-    const [files, setFiles] = useState<File[]>([]);
+    const [file, setFile] = useState<File | null>(null);
+    const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [isConverting, setIsConverting] = useState(false);
-    const [progress, setProgress] = useState(0);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
 
-    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files) {
-            setFiles(Array.from(e.target.files));
-        }
-    };
-
-    const handleRemoveFile = (index: number) => {
-        setFiles(files.filter((_, i) => i !== index));
-    };
-    
-    useEffect(() => {
-        let timer: NodeJS.Timeout;
-        if (isConverting) {
-            setProgress(0);
-            const totalDuration = 3000; // 3 seconds
-            const interval = 50;
-            const increment = (interval / totalDuration) * 100;
-
-            timer = setInterval(() => {
-                setProgress(prev => {
-                    if (prev >= 100) {
-                        clearInterval(timer);
-                        setIsConverting(false);
-                        toast({
-                            title: "Coming Soon!",
-                            description: "This feature is currently under development. Please check back later.",
-                            variant: "default",
-                        });
-                        return 100;
-                    }
-                    return prev + increment;
-                });
-            }, interval);
-        }
-        return () => clearInterval(timer);
-    }, [isConverting, toast]);
-
-    const handleConvert = () => {
-        if (files.length === 0) {
+    const processFile = (selectedFile: File) => {
+        if (!selectedFile.type.startsWith('image/')) {
             toast({
-                title: "No files selected",
-                description: "Please select one or more images to convert.",
+                title: "Invalid file type",
+                description: "Please upload an image file.",
                 variant: "destructive",
             });
             return;
         }
-        setIsConverting(true);
+        setFile(selectedFile);
+        setImageUrl(URL.createObjectURL(selectedFile));
     };
+
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const selectedFile = e.target.files?.[0];
+        if (selectedFile) {
+            processFile(selectedFile);
+        }
+    };
+    
+    const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+    }, []);
+
+    const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            processFile(e.dataTransfer.files[0]);
+        }
+    }, []);
+
+
+    const handleConvert = async () => {
+        if (!file) return;
+
+        setIsConverting(true);
+        
+        toast({
+            title: "Coming Soon!",
+            description: "This feature is currently under development. Please check back later.",
+        });
+
+        // Simulate a delay for conversion
+        setTimeout(() => {
+            setIsConverting(false);
+        }, 2000);
+    };
+
+    const handleReset = () => {
+        setFile(null);
+        setImageUrl(null);
+        if(fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
+    }
+    
+    if (imageUrl && file) {
+         return (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Image to PDF</CardTitle>
+                    <CardDescription>Convert your JPG, PNG, and other images to a PDF document.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid md:grid-cols-2 gap-8 items-start">
+                        <div className="relative aspect-video rounded-lg border overflow-hidden group">
+                           <Image
+                                src={imageUrl}
+                                alt="Preview"
+                                layout="fill"
+                                objectFit="contain"
+                                className="bg-muted/10"
+                            />
+                             <Button
+                                variant="destructive"
+                                size="icon"
+                                className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={handleReset}
+                            >
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <div className="flex flex-col justify-center h-full space-y-6">
+                            <div>
+                                <h3 className="text-lg font-semibold mb-2">File Information</h3>
+                                <div className="text-sm text-muted-foreground space-y-1">
+                                    <p><span className="font-medium text-foreground">Name:</span> {file.name}</p>
+                                    <p><span className="font-medium text-foreground">Size:</span> {(file.size / 1024).toFixed(2)} KB</p>
+                                </div>
+                            </div>
+                            <Button size="lg" onClick={handleConvert} disabled={isConverting}>
+                                {isConverting ? 'Converting...' : 'Convert to PDF'}
+                            </Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Image to PDF Converter</CardTitle>
-                <CardDescription>Upload one or more images to convert them into a single PDF document.</CardDescription>
+                <CardTitle>Image to PDF</CardTitle>
+                <CardDescription>Convert your JPG, PNG, and other images to a PDF document.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="grid w-full items-center gap-1.5">
-                    <Label htmlFor="pictures">Images</Label>
-                    <Input id="pictures" type="file" accept="image/*" multiple onChange={handleFileChange} />
+            <CardContent>
+                 <div 
+                    className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-muted rounded-lg cursor-pointer"
+                    onDragOver={onDragOver}
+                    onDrop={onDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                >
+                  <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground mb-2">Drag & drop your image here, or click to browse</p>
+                  <Button variant="outline" type="button">Browse File</Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleFileChange}
+                  />
                 </div>
-
-                {files.length > 0 && (
-                    <div>
-                        <h3 className="font-semibold mb-2">Selected Files:</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                            {files.map((file, index) => (
-                                <div key={index} className="relative group border rounded-lg overflow-hidden">
-                                    <Image
-                                        src={URL.createObjectURL(file)}
-                                        alt={file.name}
-                                        width={150}
-                                        height={150}
-                                        className="object-cover w-full h-32"
-                                    />
-                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <Button
-                                            variant="destructive"
-                                            size="icon"
-                                            className="h-8 w-8"
-                                            onClick={() => handleRemoveFile(index)}
-                                        >
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                    <p className="text-xs p-1 truncate bg-secondary">{file.name}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-                
-                {isConverting && (
-                     <div className="space-y-2">
-                        <Label>Converting...</Label>
-                        <Progress value={progress} />
-                        <p className="text-sm text-muted-foreground text-center">{Math.round(progress)}%</p>
-                    </div>
-                )}
             </CardContent>
-            <CardFooter>
-                <Button onClick={handleConvert} disabled={isConverting || files.length === 0}>
-                    {isConverting ? 'Converting...' : 'Convert to PDF'}
-                </Button>
-            </CardFooter>
         </Card>
     );
 };
