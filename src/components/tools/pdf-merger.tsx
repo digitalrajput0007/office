@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, ChangeEvent, useEffect } from 'react';
+import { useState, ChangeEvent } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { FileText, X } from 'lucide-react';
+import { PDFDocument } from 'pdf-lib';
 
 const PdfMerger = () => {
     const [files, setFiles] = useState<File[]>([]);
@@ -17,7 +18,15 @@ const PdfMerger = () => {
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
-            setFiles(Array.from(e.target.files));
+            const pdfFiles = Array.from(e.target.files).filter(file => file.type === 'application/pdf');
+            if (pdfFiles.length !== e.target.files.length) {
+                toast({
+                    title: "Invalid file type",
+                    description: "Only PDF files are accepted.",
+                    variant: "destructive",
+                });
+            }
+            setFiles(pdfFiles);
         }
     };
 
@@ -25,33 +34,7 @@ const PdfMerger = () => {
         setFiles(files.filter((_, i) => i !== index));
     };
 
-    useEffect(() => {
-        let timer: NodeJS.Timeout;
-        if (isMerging) {
-            setProgress(0);
-            const totalDuration = 3000;
-            const interval = 50;
-            const increment = (interval / totalDuration) * 100;
-
-            timer = setInterval(() => {
-                setProgress(prev => {
-                    if (prev >= 100) {
-                        clearInterval(timer);
-                        setIsMerging(false);
-                        toast({
-                            title: "Coming Soon!",
-                            description: "This feature is currently under development.",
-                        });
-                        return 100;
-                    }
-                    return prev + increment;
-                });
-            }, interval);
-        }
-        return () => clearInterval(timer);
-    }, [isMerging, toast]);
-
-    const handleMerge = () => {
+    const handleMerge = async () => {
         if (files.length < 2) {
             toast({
                 title: "Not enough files",
@@ -61,6 +44,44 @@ const PdfMerger = () => {
             return;
         }
         setIsMerging(true);
+        setProgress(0);
+
+        try {
+            const mergedPdf = await PDFDocument.create();
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const pdfBytes = await file.arrayBuffer();
+                const pdf = await PDFDocument.load(pdfBytes);
+                const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                copiedPages.forEach((page) => mergedPdf.addPage(page));
+                setProgress(((i + 1) / files.length) * 100);
+            }
+
+            const mergedPdfBytes = await mergedPdf.save();
+            
+            const blob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'merged.pdf';
+            link.click();
+            URL.revokeObjectURL(link.href);
+
+            toast({
+                title: "Merge Successful!",
+                description: "Your merged PDF has been downloaded.",
+            });
+
+        } catch (error) {
+            console.error(error);
+            toast({
+                title: "Merge Failed",
+                description: "There was an error while merging the PDFs.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsMerging(false);
+        }
     };
 
     return (
